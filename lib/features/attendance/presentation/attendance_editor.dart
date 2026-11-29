@@ -54,6 +54,7 @@ class _AttendanceEditorState extends ConsumerState<AttendanceEditor> {
       }
       ref.invalidate(attendanceSheetProvider);
       ref.invalidate(attendanceSummaryProvider);
+      ref.invalidate(attendanceDetailsProvider(widget.date));
       ref.invalidate(dashboardInsightsProvider);
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {

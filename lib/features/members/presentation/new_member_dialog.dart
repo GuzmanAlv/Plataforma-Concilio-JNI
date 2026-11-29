@@ -36,10 +36,6 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
   bool _busy = false;
   String? _error;
   bool get _editing => widget.initialEntry != null;
-  bool get _assignmentChanged =>
-      _editing &&
-      (_group != widget.initialEntry!.membership?.groupId ||
-          _role != widget.initialEntry!.membership?.role);
 
   @override
   void initState() {
@@ -92,7 +88,7 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
       if (mounted) {
         setState(
           () => _error =
-              'No se pudo guardar. Revisa la conexión y la fecha del cambio de grupo. Cierra y revisa el listado antes de reintentar.',
+              'No se pudo guardar. Revisa tu conexión y vuelve a intentarlo.',
         );
       }
     } finally {
@@ -149,7 +145,7 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
                     ),
                     child: Text(
                       _editing
-                          ? 'Actualiza sus datos. Los cambios de grupo conservan el historial.'
+                          ? 'Actualiza sus datos. El historial se conserva automáticamente. Si hoy ya tiene asistencia guardada, su nuevo grupo regirá desde mañana.'
                           : 'Completa sus datos personales y asigna su grupo.',
                       style: const TextStyle(color: AppTheme.purple),
                     ),
@@ -222,14 +218,19 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
                         .toList(),
                     onChanged: _busy
                         ? null
-                        : (g) => setState(() => _group = g!),
+                        : (g) => setState(() {
+                            _group = g!;
+                            if (!MemberRole.forGroup(_group).contains(_role)) {
+                              _role = MemberRole.forGroup(_group).first;
+                            }
+                          }),
                   ),
                   const SizedBox(height: 16),
                   StyledSelect<MemberRole>(
                     value: _role,
                     label: 'Rol',
                     icon: Icons.workspace_premium_outlined,
-                    items: MemberRole.values
+                    items: MemberRole.forGroup(_group)
                         .map(
                           (r) =>
                               DropdownMenuItem(value: r, child: Text(r.label)),
@@ -238,35 +239,14 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
                     onChanged: _busy ? null : (r) => setState(() => _role = r!),
                   ),
                   const SizedBox(height: 16),
-                  if (!_editing || _assignmentChanged)
+                  if (!_editing)
                     CivilDateField(
                       controller: _start,
-                      label: _editing
-                          ? 'Fecha efectiva del cambio'
-                          : 'Fecha de ingreso al grupo',
+                      label: 'Fecha de ingreso al grupo',
                       first: CouncilPeriod.official.start,
-                      last: _editing && today < CouncilPeriod.official.end
-                          ? today
-                          : CouncilPeriod.official.end,
+                      last: CouncilPeriod.official.end,
                       enabled: !_busy,
-                      helper: _editing
-                          ? 'El cambio debe ser posterior al inicio de su asignación actual. Las asistencias guardadas se conservan.'
-                          : 'Desde esta fecha figurará en las asistencias.',
-                      validator: (value) {
-                        final date = parseDisplayDate(value ?? '');
-                        if (date == null ||
-                            !CouncilPeriod.official.contains(date) ||
-                            (_editing && date > today)) {
-                          return 'Indica una fecha válida del ciclo, sin cambios futuros.';
-                        }
-                        final current = widget.initialEntry?.membership;
-                        if (_assignmentChanged &&
-                            current != null &&
-                            date <= current.startDate) {
-                          return 'Usa una fecha posterior al inicio de su asignación actual.';
-                        }
-                        return null;
-                      },
+                      helper: 'Desde esta fecha figurará en las asistencias.',
                     ),
                   if (_error != null)
                     Padding(

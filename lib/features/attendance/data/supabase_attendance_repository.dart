@@ -7,12 +7,27 @@ import '../../../core/supabase/pagination.dart';
 import '../../groups/domain/group.dart';
 import '../domain/attendance.dart';
 import '../domain/attendance_point.dart';
+import '../domain/attendance_detail.dart';
 
 export '../domain/attendance_point.dart';
 
 final class SupabaseAttendanceRepository {
   const SupabaseAttendanceRepository(this._client);
   final SupabaseClient _client;
+
+  Future<List<AttendanceDetail>> loadDetails(CivilDate date) async {
+    CouncilPeriod.official.requireDate(date, saturday: true);
+    final rows = await loadAllRows(
+      (from, to) async => await _client
+          .from('detalle_asistencia')
+          .select()
+          .eq('fecha', date.toString())
+          .order('nombre_completo')
+          .order('id')
+          .range(from, to),
+    );
+    return rows.map(AttendanceDetail.fromJson).toList(growable: false);
+  }
 
   Future<List<AttendancePoint>> loadSummary({
     required CivilDate start,

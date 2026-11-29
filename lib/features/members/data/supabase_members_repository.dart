@@ -121,10 +121,9 @@ final class SupabaseMembersRepository {
     required CivilDate birthDate,
     required GroupId groupId,
     required MemberRole role,
-    required CivilDate effectiveDate,
+    CivilDate? effectiveDate,
   }) async {
     requireNonEmpty(fullName, 'El nombre completo');
-    CouncilPeriod.official.requireDate(effectiveDate);
     if (birthDate > CivilDate.today()) {
       throw ArgumentError('La fecha de nacimiento no puede ser futura.');
     }
@@ -136,7 +135,6 @@ final class SupabaseMembersRepository {
         'p_fecha_nacimiento': birthDate.toString(),
         'p_grupo_id': groupId.name,
         'p_rol': role.name,
-        'p_fecha': effectiveDate.toString(),
       },
     );
   }
@@ -170,6 +168,14 @@ final class SupabaseMembersRepository {
     await _client.rpc(
       'archivar_integrante',
       params: {'p_integrante_id': memberId, 'p_fecha': date.toString()},
+    );
+  }
+
+  Future<void> deleteMember(String memberId) async {
+    requireNonEmpty(memberId, 'El integrante');
+    await _client.rpc(
+      'eliminar_integrante',
+      params: {'p_integrante_id': memberId},
     );
   }
 }

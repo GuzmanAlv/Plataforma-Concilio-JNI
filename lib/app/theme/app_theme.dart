@@ -9,6 +9,9 @@ abstract final class AppTheme {
     'verde': Color(0xFF2C9B68),
     'rojo': Color(0xFFE15865),
     'celeste': Color(0xFF269ED0),
+    'adultos': Color(0xFF7965B2),
+    'ninos': Color(0xFFE38B35),
+    'visitantes': Color(0xFF498C91),
   };
 
   static ThemeData get light => ThemeData(

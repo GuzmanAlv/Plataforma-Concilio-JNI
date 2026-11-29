@@ -4,12 +4,17 @@ enum GroupId {
   amarillo('Amarillo', 0xFFF5B800),
   verde('Verde', 0xFF2E9E5B),
   rojo('Rojo', 0xFFE5484D),
-  celeste('Celeste', 0xFF2FA8E0);
+  celeste('Celeste', 0xFF2FA8E0),
+  adultos('Adultos', 0xFF7965B2),
+  ninos('Niños', 0xFFE38B35),
+  visitantes('Visitantes', 0xFF498C91);
 
   const GroupId(this.label, this.colorValue);
   final String label;
   final int colorValue;
-  String get groupName => 'Grupo $label';
+  bool get isYouth => index < 4;
+  static const youth = [amarillo, verde, rojo, celeste];
+  String get groupName => isYouth ? 'Grupo $label' : label;
 
   static GroupId parse(String value) => GroupId.values.firstWhere(
     (id) => id.name == value,

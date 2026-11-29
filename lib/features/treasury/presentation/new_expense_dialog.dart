@@ -7,6 +7,7 @@ import '../../../core/domain/civil_date.dart';
 import '../../../core/domain/council_period.dart';
 import '../../../core/domain/money.dart';
 import '../domain/treasury.dart';
+import 'expense_status_switch.dart';
 
 class ExpensePhoto {
   const ExpensePhoto(this.bytes, this.mimeType, this.filename);
@@ -24,6 +25,7 @@ class ExpenseDraft {
     required this.amount,
     this.photo,
     this.keepExistingReceipt = true,
+    this.status = ExpenseStatus.pagado,
   });
   final String id;
   final String name;
@@ -32,6 +34,7 @@ class ExpenseDraft {
   final Money amount;
   final ExpensePhoto? photo;
   final bool keepExistingReceipt;
+  final ExpenseStatus status;
 }
 
 class NewExpenseDialog extends StatefulWidget {
@@ -62,6 +65,7 @@ class _NewExpenseDialogState extends State<NewExpenseDialog> {
   String? _error;
   String? _photoError;
   ExpensePhoto? _photo;
+  ExpenseStatus _status = ExpenseStatus.pagado;
   bool get _editable => !_busy && !_locked && !_picking;
 
   @override
@@ -69,6 +73,7 @@ class _NewExpenseDialogState extends State<NewExpenseDialog> {
     super.initState();
     final expense = widget.initialExpense;
     _id = expense?.id ?? const Uuid().v4();
+    _status = expense?.status ?? ExpenseStatus.pagado;
     _name.text = expense?.name ?? '';
     _description.text = expense?.concept ?? '';
     _amount.text = expense?.amount.decimal ?? '';
@@ -194,6 +199,7 @@ class _NewExpenseDialogState extends State<NewExpenseDialog> {
           amount: Money.parse(_amount.text.trim().replaceAll(',', '.')),
           photo: _photo,
           keepExistingReceipt: _keepExistingReceipt,
+          status: _status,
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -241,6 +247,13 @@ class _NewExpenseDialogState extends State<NewExpenseDialog> {
                       'Vista previa. Conecta Supabase para guardar el egreso.',
                     ),
                   ),
+                ExpenseStatusSwitch(
+                  value: _status,
+                  onChanged: _editable
+                      ? (value) => setState(() => _status = value)
+                      : null,
+                ),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: _name,
                   enabled: _editable,

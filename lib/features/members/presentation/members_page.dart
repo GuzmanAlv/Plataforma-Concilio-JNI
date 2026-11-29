@@ -29,6 +29,68 @@ class _MembersPageState extends ConsumerState<MembersPage> {
   GroupId? _group;
   int _page = 0;
   static const _pageSize = 30;
+  final _directoryScroll = ScrollController();
+  @override
+  void dispose() {
+    _directoryScroll.dispose();
+    super.dispose();
+  }
+
+  void _refresh() {
+    ref.invalidate(memberDirectoryProvider);
+    ref.invalidate(attendanceRosterProvider);
+    ref.invalidate(attendanceSheetProvider);
+    ref.invalidate(attendanceSummaryProvider);
+    ref.invalidate(attendanceDetailsProvider);
+    ref.invalidate(dashboardInsightsProvider);
+  }
+
+  Future<void> _delete(MemberDirectoryEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: const Text('Eliminar integrante'),
+        content: Text(
+          '¿Estás seguro de que quieres eliminar este integrante?\n\n${entry.member.fullName}\n\nSe conservarán sus asistencias anteriores.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFBA3E52),
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      await SupabaseMembersRepository(client).deleteMember(entry.member.id);
+      if (!mounted) return;
+      _refresh();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Integrante eliminado del directorio.')),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo eliminar. Revisa tu conexión e inténtalo nuevamente.',
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _add([MemberDirectoryEntry? entry]) async {
     final client = ref.read(supabaseClientProvider);
@@ -47,7 +109,6 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                     birthDate: birth,
                     groupId: group,
                     role: role,
-                    effectiveDate: start,
                   );
                   return;
                 }
@@ -63,6 +124,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     );
     if (saved == true && mounted) {
       ref.invalidate(memberDirectoryProvider);
+      ref.invalidate(attendanceDetailsProvider);
       ref.invalidate(attendanceRosterProvider);
       ref.invalidate(attendanceSheetProvider);
       ref.invalidate(attendanceSummaryProvider);
@@ -190,18 +252,30 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                             ? 'Los jóvenes registrados aparecerán en esta lista.'
                             : 'Prueba con otro nombre o grupo.',
                       )
-                    : Column(
-                        children: filtered
-                            .skip(page * _pageSize)
-                            .take(_pageSize)
-                            .map((entry) {
-                              return MemberDirectoryRow(
-                                entry: entry,
-                                today: today,
-                                onEdit: () => _add(entry),
-                              );
-                            })
-                            .toList(),
+                    : SizedBox(
+                        height: (filtered.length.clamp(1, _pageSize) * 78.0)
+                            .clamp(100, 440),
+                        child: Scrollbar(
+                          controller: _directoryScroll,
+                          thumbVisibility: true,
+                          child: ListView(
+                            controller: _directoryScroll,
+                            primary: false,
+                            padding: const EdgeInsets.only(right: 12),
+                            children: filtered
+                                .skip(page * _pageSize)
+                                .take(_pageSize)
+                                .map((entry) {
+                                  return MemberDirectoryRow(
+                                    entry: entry,
+                                    today: today,
+                                    onEdit: () => _add(entry),
+                                    onDelete: () => _delete(entry),
+                                  );
+                                })
+                                .toList(),
+                          ),
+                        ),
                       ),
               ),
               if (pageCount > 1)
