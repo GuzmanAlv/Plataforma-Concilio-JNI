@@ -52,21 +52,29 @@ class MemberDirectoryRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(
-          group?.label ?? 'Sin grupo',
-          textAlign: TextAlign.right,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: ink,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text(
+            group?.label ?? 'Sin grupo',
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: ink,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-        Text(
-          entry.membership?.role.label ?? 'Sin asignación',
-          textAlign: TextAlign.right,
-          style: const TextStyle(fontSize: 11, color: Color(0xFF79718D)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text(
+            entry.membership?.role.label ?? 'Sin asignación',
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontSize: 11, color: Color(0xFF79718D)),
+          ),
         ),
       ],
     );
@@ -91,7 +99,12 @@ class MemberDirectoryRow extends StatelessWidget {
             );
             final actions = PopupMenuButton<String>(
               tooltip: 'Opciones del integrante',
-              icon: const Icon(Icons.more_vert, size: 20),
+              padding: EdgeInsets.zero,
+              child: const SizedBox(
+                width: 32,
+                height: 40,
+                child: Icon(Icons.more_vert, size: 18),
+              ),
               onSelected: (value) =>
                   value == 'edit' ? onEdit() : onDelete?.call(),
               itemBuilder: (_) => [
