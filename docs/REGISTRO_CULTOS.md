@@ -19,7 +19,7 @@ El directorio y la asistencia admiten los cuatro grupos juveniles y tres categor
 
 ## Verificación y actualización
 
-La migración `20261129160030_worship_registry_and_expense_status.sql` añade columnas y categorías sin borrar datos. `supabase/tests/002_worship_registry.sql` comprueba edición sin fecha, cambios del mismo día, historial, eliminación, permisos anónimos y transiciones Deuda/Pagado en una transacción revertida. Ejecutar en el ciclo de noviembre de 2026, porque sus sábados de prueba pertenecen a ese mes.
+La migración `20261129161142_worship_registry_and_expense_status.sql` añade columnas y categorías sin borrar datos. `supabase/tests/002_worship_registry.sql` comprueba edición sin fecha, cambios del mismo día, historial, eliminación, permisos anónimos y transiciones Deuda/Pagado en una transacción revertida. Ejecutar en el ciclo de noviembre de 2026, porque sus sábados de prueba pertenecen a ese mes.
 
 Los permisos de acceso conservan la decisión actual: cualquier cuenta registrada y no anónima puede utilizar los módulos. Las funciones privilegiadas nuevas están en el esquema privado, con comprobación de acceso. El reporte nuevo usa `security_invoker` y no es accesible de forma anónima.
 

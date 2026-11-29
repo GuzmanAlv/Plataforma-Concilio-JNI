@@ -183,5 +183,3 @@ begin
   return v_sesion;
 end;
 $$;
-
-
