@@ -4,10 +4,19 @@ import '../../groups/domain/group.dart';
 
 enum MemberRole {
   lider('Líder'),
-  integrante('Integrante');
+  integrante('Integrante'),
+  adulto('Adulto'),
+  nino('Niño'),
+  visitante('Visitante');
 
   const MemberRole(this.label);
   final String label;
+  static List<MemberRole> forGroup(GroupId group) => switch (group) {
+    GroupId.adultos => const [adulto],
+    GroupId.ninos => const [nino],
+    GroupId.visitantes => const [visitante],
+    _ => const [integrante, lider],
+  };
   static MemberRole parse(String value) => values.firstWhere(
     (role) => role.name == value,
     orElse: () => throw FormatException('Rol desconocido: $value'),
@@ -20,6 +29,7 @@ final class Member {
     required this.fullName,
     required this.birthDate,
     required this.active,
+    this.deletedOn,
   }) {
     requireNonEmpty(id, 'El identificador');
     requireNonEmpty(fullName, 'El nombre completo');
@@ -30,12 +40,20 @@ final class Member {
     fullName: jsonString(json, 'nombre_completo'),
     birthDate: jsonDate(json, 'fecha_nacimiento'),
     active: jsonBool(json, 'activo'),
+    deletedOn: json['eliminado_at'] == null
+        ? null
+        : CivilDate.fromDateTime(
+            DateTime.parse(
+              json['eliminado_at'] as String,
+            ).toUtc().subtract(const Duration(hours: 5)),
+          ),
   );
 
   final String id;
   final String fullName;
   final CivilDate birthDate;
   final bool active;
+  final CivilDate? deletedOn;
   int ageOn(CivilDate date) => birthDate.ageOn(date);
   CivilDate nextBirthdayOnOrAfter(CivilDate date) =>
       birthDate.nextBirthdayOnOrAfter(date);
@@ -53,6 +71,7 @@ final class Member {
         fullName: fullName ?? this.fullName,
         birthDate: birthDate ?? this.birthDate,
         active: active ?? this.active,
+        deletedOn: deletedOn,
       );
 }
 

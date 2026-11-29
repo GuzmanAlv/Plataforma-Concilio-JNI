@@ -5,6 +5,7 @@ import '../../../core/domain/money.dart';
 import '../../../core/domain/civil_date.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../domain/treasury.dart';
+import 'expense_status_switch.dart';
 
 class MovementsTable extends StatefulWidget {
   const MovementsTable({
@@ -14,6 +15,7 @@ class MovementsTable extends StatefulWidget {
     required this.onEdit,
     required this.onReceipt,
     this.onEditOffering,
+    this.onStatusChanged,
     super.key,
   });
   final List<Offering> offerings;
@@ -22,6 +24,7 @@ class MovementsTable extends StatefulWidget {
   final ValueChanged<Expense> onEdit;
   final ValueChanged<String> onReceipt;
   final ValueChanged<Offering>? onEditOffering;
+  final Future<void> Function(Expense, ExpenseStatus)? onStatusChanged;
   @override
   State<MovementsTable> createState() => _MovementsTableState();
 }
@@ -32,6 +35,29 @@ class _MovementsTableState extends State<MovementsTable> {
   int _page = 0;
   static const _pageSize = 20;
   final _horizontal = ScrollController();
+  final _savingStatus = <String>{};
+  Future<void> _changeStatus(Expense expense, ExpenseStatus status) async {
+    if (_savingStatus.contains(expense.id) || widget.onStatusChanged == null) {
+      return;
+    }
+    setState(() => _savingStatus.add(expense.id));
+    try {
+      await widget.onStatusChanged!(expense, status);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo actualizar el estado. Revisa los movimientos antes de reintentar.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingStatus.remove(expense.id));
+    }
+  }
+
   @override
   void dispose() {
     _horizontal.dispose();
@@ -136,6 +162,8 @@ class _MovementsTableState extends State<MovementsTable> {
                         onSort: sort,
                       ),
                       const DataColumn(label: Text('Boleta')),
+                      const DataColumn(label: Text('Estado')),
+                      const DataColumn(label: Text('Fecha de pago')),
                       const DataColumn(label: Text('Acciones')),
                     ],
                     rows: visibleRows.map((row) {
@@ -212,6 +240,32 @@ class _MovementsTableState extends State<MovementsTable> {
                                     icon: const Icon(Icons.image_outlined),
                                     label: const Text('Ver'),
                                   ),
+                          ),
+                          DataCell(
+                            expense == null
+                                ? const Text('Confirmado')
+                                : SizedBox(
+                                    width: 150,
+                                    child: ExpenseStatusSwitch(
+                                      value: expense.status,
+                                      compact: true,
+                                      onChanged:
+                                          widget.onStatusChanged == null ||
+                                              _savingStatus.contains(expense.id)
+                                          ? null
+                                          : (status) =>
+                                                _changeStatus(expense, status),
+                                    ),
+                                  ),
+                          ),
+                          DataCell(
+                            Text(
+                              expense?.paidDate == null
+                                  ? '—'
+                                  : DateFormat(
+                                      'dd/MM/yyyy',
+                                    ).format(expense!.paidDate!.toDateTime()),
+                            ),
                           ),
                           DataCell(
                             expense == null

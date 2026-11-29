@@ -136,6 +136,16 @@ final class OfferingMonth {
   );
 }
 
+enum ExpenseStatus {
+  deuda('Deuda'),
+  pagado('Pagado');
+
+  const ExpenseStatus(this.label);
+  final String label;
+  static ExpenseStatus parse(String value) =>
+      values.firstWhere((s) => s.name == value);
+}
+
 final class Expense {
   Expense({
     required this.id,
@@ -144,6 +154,8 @@ final class Expense {
     required this.concept,
     this.name = 'Gasto',
     this.receiptPath,
+    this.status = ExpenseStatus.pagado,
+    this.paidDate,
   }) {
     requireNonEmpty(id, 'El identificador');
     requireNonEmpty(concept, 'El concepto');
@@ -163,12 +175,16 @@ final class Expense {
     concept: jsonString(json, 'concepto'),
     name: json['nombre'] == null ? 'Gasto' : jsonString(json, 'nombre'),
     receiptPath: jsonNullableString(json, 'comprobante_path'),
+    status: ExpenseStatus.parse(json['estado'] as String? ?? 'pagado'),
+    paidDate: jsonNullableDate(json, 'fecha_pago'),
   );
   final String id;
   final CivilDate date;
   final Money amount;
   final String concept;
   final String name;
+  final ExpenseStatus status;
+  final CivilDate? paidDate;
 
   /// Private Storage path; request a signed URL when viewing the receipt.
   final String? receiptPath;
@@ -179,6 +195,7 @@ final class Expense {
     'concepto': concept,
     'nombre': name,
     'comprobante_path': receiptPath,
+    'estado': status.name,
   };
 }
 
@@ -198,5 +215,7 @@ final class CashSettings {
     required Iterable<Expense> expenses,
   }) =>
       offerings.fold(initialBalance, (sum, offering) => sum + offering.net) -
-      expenses.fold(Money.zero, (sum, expense) => sum + expense.amount);
+      expenses
+          .where((e) => e.status == ExpenseStatus.pagado)
+          .fold(Money.zero, (sum, expense) => sum + expense.amount);
 }

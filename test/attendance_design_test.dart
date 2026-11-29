@@ -106,8 +106,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Registro parcial'), findsOneWidget);
-      expect(find.text('1/4 grupos'), findsOneWidget);
-      expect(find.text('Aún sin marcas guardadas'), findsNWidgets(3));
+      expect(find.text('1/4 grupos juveniles'), findsOneWidget);
+      expect(find.text('Aún sin marcas guardadas'), findsNWidgets(6));
       final edit = find.widgetWithText(FilledButton, 'Corregir asistencia');
       await tester.ensureVisible(edit);
       await tester.tap(edit);

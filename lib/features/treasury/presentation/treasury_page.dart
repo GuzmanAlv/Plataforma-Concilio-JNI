@@ -163,6 +163,7 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
                       amount: draft.amount,
                       concept: draft.description,
                       name: draft.name,
+                      status: draft.status,
                       receiptPath: receiptPath,
                     ),
                   );
@@ -170,6 +171,7 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
                   await repository.createExpense(
                     id: draft.id,
                     name: draft.name,
+                    status: draft.status,
                     date: draft.date,
                     amount: draft.amount,
                     concept: draft.description,
@@ -368,6 +370,12 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
                     icon: Icons.north_east,
                     primary: false,
                   ),
+                  (
+                    label: 'Deudas pendientes',
+                    value: summary.pendingDebt.formatted,
+                    icon: Icons.pending_actions_outlined,
+                    primary: false,
+                  ),
                 ];
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -528,6 +536,16 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
             expenses: movements.expenses,
             filter: _filter,
             onEdit: (expense) => _addExpense(expense),
+            onStatusChanged: (expense, status) async {
+              final client = ref.read(supabaseClientProvider);
+              if (client == null) return;
+              await SupabaseTreasuryRepository(
+                client,
+              ).setExpenseStatus(expense.id, status);
+              ref.invalidate(treasuryMovementsProvider);
+              ref.invalidate(cashSummaryProvider);
+              ref.invalidate(cashEvolutionProvider);
+            },
             onReceipt: _showReceipt,
             onEditOffering: (offering) => _confirmMonth(offering.month),
           ),

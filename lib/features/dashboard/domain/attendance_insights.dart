@@ -60,7 +60,7 @@ class AttendanceInsights {
       (byMember[record.memberId] ??= []).add(record);
     }
     people = members
-        .where((m) => m.active)
+        .where((m) => m.active && (memberships[m.id]?.groupId.isYouth ?? true))
         .map(
           (m) => MemberParticipation(
             m,
@@ -72,6 +72,7 @@ class AttendanceInsights {
     sessions = points
         .where(
           (p) =>
+              p.groupId.isYouth &&
               p.date >= start &&
               p.date >= AttendanceCalendar.start &&
               p.date <= end &&
@@ -87,7 +88,7 @@ class AttendanceInsights {
   int get coveredPeople => people.where((p) => p.invited > 0).length;
   ({GroupId group, double rate, int count})? get mostActiveGroup {
     final values =
-        GroupId.values
+        GroupId.youth
             .map((g) {
               final rows = sessions.where((p) => p.groupId == g).toList();
               final total = rows.fold<int>(0, (n, p) => n + p.invited);

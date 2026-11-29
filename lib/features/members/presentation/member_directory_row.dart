@@ -9,11 +9,13 @@ class MemberDirectoryRow extends StatelessWidget {
     required this.entry,
     required this.today,
     required this.onEdit,
+    this.onDelete,
     super.key,
   });
   final MemberDirectoryEntry entry;
   final CivilDate today;
   final VoidCallback onEdit;
+  final VoidCallback? onDelete;
   @override
   Widget build(BuildContext context) {
     final group = entry.membership?.groupId;
@@ -87,6 +89,26 @@ class MemberDirectoryRow extends StatelessWidget {
                 color: AppTheme.purple,
               ),
             );
+            final actions = PopupMenuButton<String>(
+              tooltip: 'Opciones del integrante',
+              icon: const Icon(Icons.more_vert, size: 20),
+              onSelected: (value) =>
+                  value == 'edit' ? onEdit() : onDelete?.call(),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'edit',
+                  child: Text('Editar integrante'),
+                ),
+                if (onDelete != null)
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Text(
+                      'Eliminar integrante',
+                      style: TextStyle(color: Color(0xFFBA3E52)),
+                    ),
+                  ),
+              ],
+            );
             if (wide) {
               return Row(
                 children: [
@@ -122,7 +144,7 @@ class MemberDirectoryRow extends StatelessWidget {
                       children: [
                         Expanded(child: assignment),
                         const SizedBox(width: 8),
-                        edit,
+                        if (onDelete != null) actions else edit,
                       ],
                     ),
                   ),
@@ -147,7 +169,7 @@ class MemberDirectoryRow extends StatelessWidget {
                     children: [
                       Expanded(child: assignment),
                       const SizedBox(width: 4),
-                      edit,
+                      if (onDelete != null) actions else edit,
                     ],
                   ),
                 ),

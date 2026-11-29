@@ -10,6 +10,7 @@ import '../domain/attendance_point.dart';
 import 'attendance_editor.dart';
 import 'attendance_month_selector.dart';
 import 'saturday_attendance_card.dart';
+import 'attendance_report.dart';
 
 class AttendancePage extends ConsumerStatefulWidget {
   const AttendancePage({super.key});
@@ -19,6 +20,7 @@ class AttendancePage extends ConsumerStatefulWidget {
 
 class _AttendancePageState extends ConsumerState<AttendancePage> {
   late DateTime _month;
+  bool _viewAttendance = false;
   @override
   void initState() {
     super.initState();
@@ -60,27 +62,49 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           value: _month,
           onChanged: (month) => setState(() => _month = month),
         ),
-        const SizedBox(height: 20),
-        AsyncPanel<List<AttendancePoint>>(
-          value: ref.watch(provider),
-          onRetry: () => ref.invalidate(provider),
-          builder: (points) => Column(
-            children: dates
-                .map(
-                  (date) => Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: SaturdayAttendanceCard(
-                      key: ValueKey(date),
-                      date: date,
-                      points: points.where((p) => p.date == date).toList(),
-                      initiallyExpanded: dates.length == 1,
-                      onOpen: (group) => _open(date, group),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
+        const SizedBox(height: 16),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(
+              value: false,
+              icon: Icon(Icons.edit_calendar_outlined),
+              label: Text('Tomar asistencia'),
+            ),
+            ButtonSegment(
+              value: true,
+              icon: Icon(Icons.list_alt_rounded),
+              label: Text('Ver asistencia'),
+            ),
+          ],
+          selected: {_viewAttendance},
+          showSelectedIcon: false,
+          onSelectionChanged: (selection) =>
+              setState(() => _viewAttendance = selection.first),
         ),
+        const SizedBox(height: 20),
+        if (_viewAttendance)
+          AttendanceReport(key: ValueKey(_month), dates: dates)
+        else
+          AsyncPanel<List<AttendancePoint>>(
+            value: ref.watch(provider),
+            onRetry: () => ref.invalidate(provider),
+            builder: (points) => Column(
+              children: dates
+                  .map(
+                    (date) => Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: SaturdayAttendanceCard(
+                        key: ValueKey(date),
+                        date: date,
+                        points: points.where((p) => p.date == date).toList(),
+                        initiallyExpanded: dates.length == 1,
+                        onOpen: (group) => _open(date, group),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
       ],
     );
   }

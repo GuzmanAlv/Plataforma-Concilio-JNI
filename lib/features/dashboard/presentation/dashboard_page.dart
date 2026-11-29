@@ -117,7 +117,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               return Wrap(
                 spacing: 20,
                 runSpacing: 20,
-                children: GroupId.values.map((group) {
+                children: GroupId.youth.map((group) {
                   final data = points
                       .where(
                         (point) =>

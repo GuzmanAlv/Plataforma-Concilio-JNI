@@ -18,6 +18,7 @@ final class CashSummary {
       fixedContributions = Money.zero,
       netIncome = Money.zero,
       expenses = Money.zero,
+      pendingDebt = Money.zero,
       balance = Money.zero;
   const CashSummary({
     required this.initialBalance,
@@ -27,6 +28,7 @@ final class CashSummary {
     required this.netIncome,
     required this.expenses,
     required this.balance,
+    this.pendingDebt = Money.zero,
   });
   factory CashSummary.fromJson(JsonMap json) => CashSummary(
     initialBalance: jsonMoney(json, 'saldo_inicial'),
@@ -36,6 +38,9 @@ final class CashSummary {
     netIncome: jsonMoney(json, 'ingresos_netos'),
     expenses: jsonMoney(json, 'egresos'),
     balance: jsonMoney(json, 'saldo_actual'),
+    pendingDebt: json.containsKey('deudas_pendientes')
+        ? jsonMoney(json, 'deudas_pendientes')
+        : Money.zero,
   );
   final Money initialBalance;
   final Money grossIncome;
@@ -44,6 +49,7 @@ final class CashSummary {
   final Money netIncome;
   final Money expenses;
   final Money balance;
+  final Money pendingDebt;
 }
 
 final class CashPoint {
@@ -225,6 +231,7 @@ final class SupabaseTreasuryRepository {
   Future<Expense> createExpense({
     String? id,
     String name = 'Gasto',
+    ExpenseStatus status = ExpenseStatus.pagado,
     required CivilDate date,
     required Money amount,
     required String concept,
@@ -263,6 +270,7 @@ final class SupabaseTreasuryRepository {
             'monto': amount.decimal,
             'concepto': concept.trim(),
             'nombre': name.trim(),
+            'estado': status.name,
             'comprobante_path': path,
           })
           .select()
@@ -291,6 +299,7 @@ final class SupabaseTreasuryRepository {
         .from('egresos')
         .update({
           'nombre': expense.name.trim(),
+          'estado': expense.status.name,
           'concepto': expense.concept.trim(),
           'fecha': expense.date.toString(),
           'monto': expense.amount.decimal,
@@ -300,5 +309,14 @@ final class SupabaseTreasuryRepository {
         .select()
         .single();
     return Expense.fromJson(row);
+  }
+
+  Future<void> setExpenseStatus(String id, ExpenseStatus status) async {
+    await _client
+        .from('egresos')
+        .update({'estado': status.name})
+        .eq('id', id)
+        .select('id')
+        .single();
   }
 }

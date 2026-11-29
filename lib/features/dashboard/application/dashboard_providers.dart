@@ -24,8 +24,14 @@ final dashboardInsightsProvider = FutureProvider.autoDispose
               (from, to) async => await client
                   .from('asistencia_registros')
                   .select(
-                    'id,integrante_id,presente,asistencia_sesiones!inner(fecha)',
+                    'id,integrante_id,presente,asistencia_sesiones!inner(fecha,grupo_id)',
                   )
+                  .inFilter('asistencia_sesiones.grupo_id', const [
+                    'amarillo',
+                    'verde',
+                    'rojo',
+                    'celeste',
+                  ])
                   .gte('asistencia_sesiones.fecha', dates.start.toString())
                   .lte('asistencia_sesiones.fecha', dates.end.toString())
                   .order('id')

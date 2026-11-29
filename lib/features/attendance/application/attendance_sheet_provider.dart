@@ -51,7 +51,15 @@ final attendanceSheetProvider = FutureProvider.autoDispose
           : await repository.loadRecords(results.$2!.id);
       return AttendanceSheet(
         roster: results.$1
-            .where((e) => e.membership?.groupId == key.group)
+            .where(
+              (e) =>
+                  e.membership?.groupId == key.group &&
+                  (e.member.active ||
+                      (e.member.deletedOn != null &&
+                          key.date <= e.member.deletedOn!) ||
+                      (records?.any((r) => r.memberId == e.member.id) ??
+                          false)),
+            )
             .toList(),
         present:
             records?.where((r) => r.present).map((r) => r.memberId).toSet() ??

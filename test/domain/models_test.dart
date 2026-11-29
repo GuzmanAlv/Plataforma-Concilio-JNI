@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('exactamente cuatro grupos con identificadores SQL estables', () {
-    expect(GroupId.values.map((group) => group.name), [
+    expect(GroupId.youth.map((group) => group.name), [
       'amarillo',
       'verde',
       'rojo',

@@ -43,7 +43,10 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
   @override
   Widget build(BuildContext context) {
     final points = widget.points;
-    final complete = points.length == 4;
+    final complete = GroupId.youth.every(
+      (g) => points.any((p) => p.groupId == g),
+    );
+    final youthCount = points.where((p) => p.groupId.isYouth).length;
     final present = points.fold<int>(0, (n, p) => n + p.present);
     final status = complete
         ? 'Registro completo'
@@ -122,7 +125,7 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
             runSpacing: 6,
             children: [
               _tag(status, statusColor),
-              _tag('${points.length}/4 grupos', const Color(0xFF6354D9)),
+              _tag('$youthCount/4 grupos juveniles', const Color(0xFF6354D9)),
               if (points.isNotEmpty)
                 _tag('$present presentes', const Color(0xFF218259)),
             ],
@@ -131,9 +134,9 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
         children: [
           Semantics(
             label: 'Grupos registrados',
-            value: '${points.length} de 4',
+            value: '$youthCount de 4 grupos juveniles',
             child: LinearProgressIndicator(
-              value: points.length / 4,
+              value: youthCount / 4,
               minHeight: 4,
               borderRadius: BorderRadius.circular(10),
               backgroundColor: const Color(0xFFF0EDFB),
