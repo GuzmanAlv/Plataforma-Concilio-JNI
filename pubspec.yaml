@@ -1,7 +1,7 @@
 name: concilio_jni_dreamrs
 description: "Concilio JNI Dreamrs: integrantes, asistencia, tesorería e inventario."
 publish_to: 'none'
-version: 1.1.1+4
+version: 1.2.0+5
 
 environment:
   sdk: ^3.12.2

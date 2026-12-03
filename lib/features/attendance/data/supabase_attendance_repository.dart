@@ -15,6 +15,25 @@ final class SupabaseAttendanceRepository {
   const SupabaseAttendanceRepository(this._client);
   final SupabaseClient _client;
 
+  Future<void> savePerson({
+    required CivilDate date,
+    required String memberId,
+    required GroupId expectedGroup,
+    required bool present,
+  }) async {
+    CouncilPeriod.official.requireDate(date, saturday: true);
+    requireNonEmpty(memberId, 'El integrante');
+    await _client.rpc(
+      'guardar_asistencia_persona',
+      params: {
+        'p_fecha': date.toString(),
+        'p_integrante_id': memberId,
+        'p_grupo_id': expectedGroup.name,
+        'p_presente': present,
+      },
+    );
+  }
+
   Future<List<AttendanceDetail>> loadDetails(CivilDate date) async {
     CouncilPeriod.official.requireDate(date, saturday: true);
     final rows = await loadAllRows(

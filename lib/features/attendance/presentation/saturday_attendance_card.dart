@@ -4,6 +4,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/domain/civil_date.dart';
 import '../../groups/domain/group.dart';
 import '../domain/attendance_point.dart';
+import 'saturday_quick_attendance.dart';
 
 class SaturdayAttendanceCard extends StatefulWidget {
   const SaturdayAttendanceCard({
@@ -142,6 +143,11 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
               backgroundColor: const Color(0xFFF0EDFB),
               color: const Color(0xFF6354D9),
             ),
+          ),
+          const SizedBox(height: 18),
+          SaturdayQuickAttendance(
+            key: ValueKey(widget.date),
+            date: widget.date,
           ),
           const SizedBox(height: 18),
           LayoutBuilder(
