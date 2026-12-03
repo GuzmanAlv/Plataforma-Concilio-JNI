@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:concilio_jni_dreamrs/app/theme/app_theme.dart';
 import 'package:concilio_jni_dreamrs/core/domain/civil_date.dart';
@@ -40,14 +41,16 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       var month = DateTime(2026, 11);
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, setState) => Padding(
-                padding: const EdgeInsets.all(16),
-                child: AttendanceMonthSelector(
-                  value: month,
-                  onChanged: (next) => setState(() => month = next),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: AttendanceMonthSelector(
+                    value: month,
+                    onChanged: (next) => setState(() => month = next),
+                  ),
                 ),
               ),
             ),
@@ -81,23 +84,25 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       GroupId? selected;
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: SaturdayAttendanceCard(
-                  date: CivilDate(2026, 11, 28),
-                  initiallyExpanded: true,
-                  points: [
-                    AttendancePoint(
-                      date: CivilDate(2026, 11, 28),
-                      groupId: GroupId.amarillo,
-                      present: 3,
-                      invited: 4,
-                    ),
-                  ],
-                  onOpen: (group) => selected = group,
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SaturdayAttendanceCard(
+                    date: CivilDate(2026, 11, 28),
+                    initiallyExpanded: true,
+                    points: [
+                      AttendancePoint(
+                        date: CivilDate(2026, 11, 28),
+                        groupId: GroupId.amarillo,
+                        present: 3,
+                        invited: 4,
+                      ),
+                    ],
+                    onOpen: (group) => selected = group,
+                  ),
                 ),
               ),
             ),
@@ -107,7 +112,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Registro parcial'), findsOneWidget);
       expect(find.text('1/4 grupos juveniles'), findsOneWidget);
-      expect(find.text('Aún sin marcas guardadas'), findsNWidgets(6));
+      expect(find.text('Aún sin marcas guardadas'), findsNWidgets(7));
       final edit = find.widgetWithText(FilledButton, 'Corregir asistencia');
       await tester.ensureVisible(edit);
       await tester.tap(edit);

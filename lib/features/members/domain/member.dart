@@ -7,7 +7,10 @@ enum MemberRole {
   integrante('Integrante'),
   adulto('Adulto'),
   nino('Niño'),
-  visitante('Visitante');
+  visitante('Visitante'),
+  // Matches the persisted SQL identifier used by Enum.name serialization.
+  // ignore: constant_identifier_names
+  joven_adulto('Joven adulto');
 
   const MemberRole(this.label);
   final String label;
@@ -15,6 +18,7 @@ enum MemberRole {
     GroupId.adultos => const [adulto],
     GroupId.ninos => const [nino],
     GroupId.visitantes => const [visitante],
+    GroupId.jovenes_adultos => const [joven_adulto],
     _ => const [integrante, lider],
   };
   static MemberRole parse(String value) => values.firstWhere(

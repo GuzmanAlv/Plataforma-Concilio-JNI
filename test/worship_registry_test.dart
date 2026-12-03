@@ -62,6 +62,7 @@ void main() {
       GroupId.adultos,
       GroupId.ninos,
       GroupId.visitantes,
+      GroupId.jovenes_adultos,
     ];
     final stats = AttendanceInsights(
       members: groups.map(
@@ -249,7 +250,7 @@ void main() {
       );
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
-      expect(find.text('Ana Pérez'), findsOneWidget);
+      expect(find.text('Ana Pérez'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );

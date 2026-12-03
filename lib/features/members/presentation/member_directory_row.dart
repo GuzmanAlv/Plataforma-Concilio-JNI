@@ -48,7 +48,7 @@ class MemberDirectoryRow extends StatelessWidget {
         ),
       ],
     );
-    final assignment = Column(
+    Widget assignment({required bool compact}) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -56,9 +56,11 @@ class MemberDirectoryRow extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerRight,
           child: Text(
-            group?.label ?? 'Sin grupo',
+            compact && group?.name == 'jovenes_adultos'
+                ? 'Jóvenes\nAdultos'
+                : group?.label ?? 'Sin grupo',
             textAlign: TextAlign.right,
-            maxLines: 1,
+            maxLines: compact && group?.name == 'jovenes_adultos' ? 2 : 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: ink,
@@ -155,7 +157,7 @@ class MemberDirectoryRow extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Expanded(child: assignment),
+                        Expanded(child: assignment(compact: false)),
                         const SizedBox(width: 8),
                         if (onDelete != null) actions else edit,
                       ],
@@ -180,7 +182,7 @@ class MemberDirectoryRow extends StatelessWidget {
                 Expanded(
                   child: Row(
                     children: [
-                      Expanded(child: assignment),
+                      Expanded(child: assignment(compact: true)),
                       const SizedBox(width: 4),
                       if (onDelete != null) actions else edit,
                     ],

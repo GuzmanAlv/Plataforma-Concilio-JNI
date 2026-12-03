@@ -12,6 +12,7 @@ abstract final class AppTheme {
     'adultos': Color(0xFF7965B2),
     'ninos': Color(0xFFE38B35),
     'visitantes': Color(0xFF498C91),
+    'jovenes_adultos': Color(0xFF9164C7),
   };
 
   static ThemeData get light => ThemeData(

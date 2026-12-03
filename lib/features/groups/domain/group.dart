@@ -7,7 +7,10 @@ enum GroupId {
   celeste('Celeste', 0xFF2FA8E0),
   adultos('Adultos', 0xFF7965B2),
   ninos('Niños', 0xFFE38B35),
-  visitantes('Visitantes', 0xFF498C91);
+  visitantes('Visitantes', 0xFF498C91),
+  // Matches the persisted SQL identifier used by Enum.name serialization.
+  // ignore: constant_identifier_names
+  jovenes_adultos('Jóvenes Adultos', 0xFF9164C7);
 
   const GroupId(this.label, this.colorValue);
   final String label;
