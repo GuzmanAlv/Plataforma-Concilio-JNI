@@ -28,11 +28,24 @@ class MemberDirectoryRow extends StatelessWidget {
     ).format(entry.member.birthDate.toDateTime());
     final name = Tooltip(
       message: entry.member.fullName,
-      child: Text(
-        entry.member.fullName,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            entry.member.fullName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+          if (entry.membership != null)
+            Text(
+              entry.membership!.category.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF79718D)),
+            ),
+        ],
       ),
     );
     final birthday = Column(
@@ -69,15 +82,16 @@ class MemberDirectoryRow extends StatelessWidget {
             ),
           ),
         ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerRight,
-          child: Text(
-            entry.membership?.role.label ?? 'Sin asignación',
-            textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 11, color: Color(0xFF79718D)),
+        if (entry.membership?.role != null)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              entry.membership?.role?.label ?? '',
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF79718D)),
+            ),
           ),
-        ),
       ],
     );
     return InkWell(

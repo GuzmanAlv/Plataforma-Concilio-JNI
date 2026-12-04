@@ -38,7 +38,7 @@ final class SupabaseAttendanceRepository {
     CouncilPeriod.official.requireDate(date, saturday: true);
     final rows = await loadAllRows(
       (from, to) async => await _client
-          .from('detalle_asistencia')
+          .from('detalle_asistencia_v2')
           .select()
           .eq('fecha', date.toString())
           .order('nombre_completo')
@@ -51,11 +51,16 @@ final class SupabaseAttendanceRepository {
   Future<List<AttendancePoint>> loadSummary({
     required CivilDate start,
     required CivilDate end,
+    bool youthOnly = false,
   }) async {
     PeriodFilter.range(start, end);
     final rows = await loadAllRows(
       (from, to) async => await _client
-          .from('asistencia_por_sabado')
+          .from(
+            youthOnly
+                ? 'asistencia_juvenil_por_sabado'
+                : 'asistencia_por_sabado_v2',
+          )
           .select()
           .gte('fecha', start.toString())
           .lte('fecha', end.toString())
@@ -78,6 +83,35 @@ final class SupabaseAttendanceRepository {
         .eq('fecha', date.toString())
         .maybeSingle();
     return row == null ? null : AttendanceSession.fromJson(row);
+  }
+
+  Future<List<AttendanceSession>> loadSessions({
+    required GroupId groupId,
+    required CivilDate date,
+  }) async {
+    CouncilPeriod.official.requireDate(date, saturday: true);
+    final rows = await _client
+        .from('asistencia_sesiones')
+        .select()
+        .inFilter('grupo_id', groupId.attendanceStorageIds)
+        .eq('fecha', date.toString())
+        .order('id');
+    return rows.map(AttendanceSession.fromJson).toList(growable: false);
+  }
+
+  Future<List<AttendanceRecord>> loadRecordsForSessions(
+    List<String> ids,
+  ) async {
+    if (ids.isEmpty) return [];
+    final rows = await loadAllRows(
+      (from, to) async => await _client
+          .from('asistencia_registros')
+          .select()
+          .inFilter('sesion_id', ids)
+          .order('id')
+          .range(from, to),
+    );
+    return rows.map(AttendanceRecord.fromJson).toList(growable: false);
   }
 
   Future<List<AttendanceRecord>> loadRecords(String sessionId) async {

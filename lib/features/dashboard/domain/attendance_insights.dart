@@ -60,7 +60,12 @@ class AttendanceInsights {
       (byMember[record.memberId] ??= []).add(record);
     }
     people = members
-        .where((m) => m.active && (memberships[m.id]?.groupId.isYouth ?? true))
+        .where(
+          (m) =>
+              m.active &&
+              (memberships[m.id]?.groupId.isYouth ?? true) &&
+              (memberships[m.id]?.category.inYouthDashboard ?? true),
+        )
         .map(
           (m) => MemberParticipation(
             m,
@@ -135,9 +140,8 @@ class AttendanceInsights {
 
   late final List<MemberParticipation> mostRegular =
       people.where((p) => p.attended > 0).toList()..sort((a, b) {
-        final role = (a.membership?.role == MemberRole.lider ? 1 : 0).compareTo(
-          b.membership?.role == MemberRole.lider ? 1 : 0,
-        );
+        final role = (a.membership?.role?.isLeadership == true ? 1 : 0)
+            .compareTo(b.membership?.role?.isLeadership == true ? 1 : 0);
         if (role != 0) return role;
         final rate = b.rate.compareTo(a.rate);
         if (rate != 0) return rate;

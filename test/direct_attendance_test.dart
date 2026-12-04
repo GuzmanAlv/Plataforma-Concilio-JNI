@@ -202,10 +202,10 @@ void main() {
       await tester.enterText(find.byType(TextField), 'jose perez');
       await tester.pumpAndSettle();
       expect(find.text(entry.member.fullName), findsOneWidget);
-      expect(find.text('Jóvenes Adultos'), findsOneWidget);
+      expect(find.text('Ninguno'), findsOneWidget);
       expect(
         find.text(
-          'Joven adulto · ${entry.member.ageOn(CivilDate.today())} años',
+          'Jóvenes Adultos · ${entry.member.ageOn(CivilDate.today())} años',
         ),
         findsOneWidget,
       );

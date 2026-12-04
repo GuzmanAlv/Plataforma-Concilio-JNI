@@ -10,13 +10,27 @@ enum GroupId {
   visitantes('Visitantes', 0xFF498C91),
   // Matches the persisted SQL identifier used by Enum.name serialization.
   // ignore: constant_identifier_names
-  jovenes_adultos('Jóvenes Adultos', 0xFF9164C7);
+  jovenes_adultos('Jóvenes Adultos', 0xFF9164C7),
+  ninguno('Ninguno', 0xFF79718D);
 
   const GroupId(this.label, this.colorValue);
   final String label;
   final int colorValue;
   bool get isYouth => index < 4;
   static const youth = [amarillo, verde, rojo, celeste];
+  static const current = [amarillo, rojo, celeste, verde, ninguno];
+  bool get isLegacyCategory => !isYouth && this != ninguno;
+  GroupId get normalized => isLegacyCategory ? ninguno : this;
+  bool get hasRole => isYouth;
+  List<String> get attendanceStorageIds => this == ninguno
+      ? [
+          ninguno.name,
+          adultos.name,
+          ninos.name,
+          visitantes.name,
+          jovenes_adultos.name,
+        ]
+      : [name];
   String get groupName => isYouth ? 'Grupo $label' : label;
 
   static GroupId parse(String value) => GroupId.values.firstWhere(

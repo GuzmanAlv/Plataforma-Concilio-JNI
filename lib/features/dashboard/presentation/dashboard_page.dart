@@ -29,7 +29,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
-    final provider = attendanceSummaryProvider((
+    final provider = youthAttendanceSummaryProvider((
       start: _filter.dates.start,
       end: _filter.dates.end,
     ));

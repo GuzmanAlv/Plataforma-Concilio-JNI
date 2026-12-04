@@ -54,6 +54,7 @@ class _AttendanceEditorState extends ConsumerState<AttendanceEditor> {
       }
       ref.invalidate(attendanceSheetProvider);
       ref.invalidate(attendanceSummaryProvider);
+      ref.invalidate(youthAttendanceSummaryProvider);
       ref.invalidate(attendanceDetailsProvider(widget.date));
       ref.invalidate(dashboardInsightsProvider);
       if (mounted) Navigator.of(context).pop(true);
@@ -216,7 +217,7 @@ class _AttendanceEditorState extends ConsumerState<AttendanceEditor> {
                           ),
                           controlAffinity: ListTileControlAffinity.leading,
                           title: Text(e.member.fullName),
-                          subtitle: Text(e.membership!.role.label),
+                          subtitle: Text(e.membership!.classificationLabel),
                           value: _present!.contains(e.member.id),
                           onChanged: _busy
                               ? null

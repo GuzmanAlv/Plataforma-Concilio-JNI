@@ -44,11 +44,11 @@ final attendanceSheetProvider = FutureProvider.autoDispose
       final repository = SupabaseAttendanceRepository(client);
       final results = await (
         ref.watch(attendanceRosterProvider(key.date).future),
-        repository.loadSession(groupId: key.group, date: key.date),
+        repository.loadSessions(groupId: key.group, date: key.date),
       ).wait;
-      final records = results.$2 == null
-          ? null
-          : await repository.loadRecords(results.$2!.id);
+      final records = await repository.loadRecordsForSessions(
+        results.$2.map((s) => s.id).toList(),
+      );
       return AttendanceSheet(
         roster: results.$1
             .where(
@@ -57,13 +57,10 @@ final attendanceSheetProvider = FutureProvider.autoDispose
                   (e.member.active ||
                       (e.member.deletedOn != null &&
                           key.date <= e.member.deletedOn!) ||
-                      (records?.any((r) => r.memberId == e.member.id) ??
-                          false)),
+                      records.any((r) => r.memberId == e.member.id)),
             )
             .toList(),
-        present:
-            records?.where((r) => r.present).map((r) => r.memberId).toSet() ??
-            {},
-        saved: results.$2 != null,
+        present: records.where((r) => r.present).map((r) => r.memberId).toSet(),
+        saved: results.$2.isNotEmpty,
       );
     });

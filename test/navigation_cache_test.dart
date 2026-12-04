@@ -154,7 +154,7 @@ void main() {
   );
 
   test(
-    'Eight attendance categories share a directory but reload session marks',
+    'Five attendance groups share a directory but reload session marks',
     () async {
       final calls = <String, int>{};
       final client = SupabaseClient(
@@ -177,7 +177,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final date = CivilDate(2026, 11, 28);
-      for (final group in GroupId.values) {
+      for (final group in GroupId.current) {
         await visit(
           container,
           attendanceSheetProvider((date: date, group: group)),
@@ -185,14 +185,14 @@ void main() {
       }
       expect(calls['integrantes'], 1);
       expect(calls['membresias_grupo'], 1);
-      expect(calls['asistencia_sesiones'], 8);
+      expect(calls['asistencia_sesiones'], 5);
       await visit(
         container,
         attendanceSheetProvider((date: date, group: GroupId.amarillo)),
       );
       expect(
         calls['asistencia_sesiones'],
-        9,
+        6,
         reason: 'Do not cache editable marks.',
       );
       container.invalidate(attendanceRosterProvider);

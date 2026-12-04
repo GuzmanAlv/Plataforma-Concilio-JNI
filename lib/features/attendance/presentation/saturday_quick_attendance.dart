@@ -61,6 +61,7 @@ class _SaturdayQuickAttendanceState
         )),
       );
       ref.invalidate(attendanceSummaryProvider);
+      ref.invalidate(youthAttendanceSummaryProvider);
       ref.invalidate(dashboardInsightsProvider);
       await ref.read(attendanceDetailsProvider(widget.date).future);
     } catch (_) {
@@ -199,7 +200,7 @@ class _SaturdayQuickAttendanceState
                                       ),
                                     ),
                                     Text(
-                                      '${entry.membership!.role.label} · ${entry.member.ageOn(CivilDate.today())} años',
+                                      '${entry.membership!.classificationLabel} · ${entry.member.ageOn(CivilDate.today())} años',
                                       style: const TextStyle(
                                         fontSize: 12,
                                         color: Color(0xFF79718D),
