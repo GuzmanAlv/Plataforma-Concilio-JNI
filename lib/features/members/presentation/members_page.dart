@@ -10,6 +10,7 @@ import '../../../shared/widgets/section_header.dart';
 import '../../groups/domain/group.dart';
 import '../application/members_providers.dart';
 import '../data/supabase_members_repository.dart';
+import '../domain/member.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import 'new_member_dialog.dart';
 import 'member_directory_row.dart';
@@ -27,6 +28,7 @@ class MembersPage extends ConsumerStatefulWidget {
 class _MembersPageState extends ConsumerState<MembersPage> {
   String _search = '';
   GroupId? _group;
+  MemberCategory? _category;
   int _page = 0;
   static const _pageSize = 30;
   final _directoryScroll = ScrollController();
@@ -41,6 +43,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
     ref.invalidate(attendanceRosterProvider);
     ref.invalidate(attendanceSheetProvider);
     ref.invalidate(attendanceSummaryProvider);
+    ref.invalidate(youthAttendanceSummaryProvider);
     ref.invalidate(attendanceDetailsProvider);
     ref.invalidate(dashboardInsightsProvider);
   }
@@ -101,13 +104,14 @@ class _MembersPageState extends ConsumerState<MembersPage> {
         initialEntry: entry,
         onSave: client == null
             ? null
-            : (name, birth, group, role, start) async {
+            : (name, birth, group, category, role, start) async {
                 if (entry != null) {
                   await SupabaseMembersRepository(client).edit(
                     memberId: entry.member.id,
                     fullName: name,
                     birthDate: birth,
                     groupId: group,
+                    category: category,
                     role: role,
                   );
                   return;
@@ -116,6 +120,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                   fullName: name,
                   birthDate: birth,
                   groupId: group,
+                  category: category,
                   role: role,
                   startDate: start,
                 );
@@ -128,6 +133,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
       ref.invalidate(attendanceRosterProvider);
       ref.invalidate(attendanceSheetProvider);
       ref.invalidate(attendanceSummaryProvider);
+      ref.invalidate(youthAttendanceSummaryProvider);
       ref.invalidate(dashboardInsightsProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -177,7 +183,7 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                   value: null,
                   child: Text('Todos los grupos'),
                 ),
-                ...GroupId.values.map(
+                ...GroupId.current.map(
                   (group) => DropdownMenuItem(
                     value: group,
                     child: Row(
@@ -202,6 +208,31 @@ class _MembersPageState extends ConsumerState<MembersPage> {
           ),
         ],
       ),
+      const SizedBox(height: 12),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 240,
+          child: StyledSelect<MemberCategory?>(
+            value: _category,
+            label: 'Filtrar por categoría',
+            icon: Icons.diversity_3_outlined,
+            items: [
+              const DropdownMenuItem<MemberCategory?>(
+                value: null,
+                child: Text('Todas las categorías'),
+              ),
+              ...MemberCategory.values.map(
+                (c) => DropdownMenuItem(value: c, child: Text(c.label)),
+              ),
+            ],
+            onChanged: (value) => setState(() {
+              _category = value;
+              _page = 0;
+            }),
+          ),
+        ),
+      ),
       const SizedBox(height: 24),
       AsyncPanel<List<MemberDirectoryEntry>>(
         value: ref.watch(memberDirectoryProvider),
@@ -214,6 +245,11 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                     entry.member.active &&
                     entry.member.fullName.toLowerCase().contains(_search) &&
                     (_group == null || entry.membership?.groupId == _group),
+              )
+              .where(
+                (entry) =>
+                    _category == null ||
+                    entry.membership?.category == _category,
               )
               .toList();
           final birthdays =

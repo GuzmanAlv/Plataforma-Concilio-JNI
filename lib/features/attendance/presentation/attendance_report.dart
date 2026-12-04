@@ -22,6 +22,7 @@ class AttendanceReport extends ConsumerStatefulWidget {
 class _AttendanceReportState extends ConsumerState<AttendanceReport> {
   late CivilDate _date;
   GroupId? _group;
+  MemberCategory? _category;
   MemberRole? _role;
   bool? _present;
   final _scroll = ScrollController();
@@ -81,44 +82,69 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                       width: width,
                       child: StyledSelect<GroupId?>(
                         value: _group,
-                        label: 'Grupo o categoría',
+                        label: 'Grupo',
                         icon: Icons.groups_outlined,
                         items: [
                           const DropdownMenuItem<GroupId?>(
                             value: null,
                             child: Text('Todos los grupos'),
                           ),
-                          ...GroupId.values.map(
+                          ...GroupId.current.map(
                             (g) => DropdownMenuItem(
                               value: g,
                               child: Text(g.groupName),
                             ),
                           ),
                         ],
-                        onChanged: (g) => setState(() => _group = g),
+                        onChanged: (g) => setState(() {
+                          _group = g;
+                          if (!(g?.hasRole ?? false)) _role = null;
+                        }),
                       ),
                     ),
                     SizedBox(
                       width: width,
-                      child: StyledSelect<MemberRole?>(
-                        value: _role,
-                        label: 'Rol',
-                        icon: Icons.badge_outlined,
+                      child: StyledSelect<MemberCategory?>(
+                        value: _category,
+                        label: 'Categoría',
+                        icon: Icons.diversity_3_outlined,
                         items: [
-                          const DropdownMenuItem<MemberRole?>(
+                          const DropdownMenuItem<MemberCategory?>(
                             value: null,
-                            child: Text('Todos los roles'),
+                            child: Text('Todas las categorías'),
                           ),
-                          ...MemberRole.values.map(
-                            (r) => DropdownMenuItem(
-                              value: r,
-                              child: Text(r.label),
+                          ...MemberCategory.values.map(
+                            (c) => DropdownMenuItem(
+                              value: c,
+                              child: Text(c.label),
                             ),
                           ),
                         ],
-                        onChanged: (r) => setState(() => _role = r),
+                        onChanged: (c) => setState(() => _category = c),
                       ),
                     ),
+                    if (_group?.hasRole == true)
+                      SizedBox(
+                        width: width,
+                        child: StyledSelect<MemberRole?>(
+                          value: _role,
+                          label: 'Rol',
+                          icon: Icons.badge_outlined,
+                          items: [
+                            const DropdownMenuItem<MemberRole?>(
+                              value: null,
+                              child: Text('Todos los roles'),
+                            ),
+                            ...MemberRole.selectable.map(
+                              (r) => DropdownMenuItem(
+                                value: r,
+                                child: Text(r.label),
+                              ),
+                            ),
+                          ],
+                          onChanged: (r) => setState(() => _role = r),
+                        ),
+                      ),
                     SizedBox(
                       width: width,
                       child: StyledSelect<bool?>(
@@ -156,7 +182,8 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
             final visible = records
                 .where(
                   (r) =>
-                      (_group == null || r.group == _group) &&
+                      (_group == null || r.group.normalized == _group) &&
+                      (_category == null || r.category == _category) &&
                       (_role == null || r.role == _role) &&
                       (_present == null || r.present == _present),
                 )
@@ -233,7 +260,7 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                                 ),
                               ),
                               subtitle: Text(
-                                '${row.group.label} · ${row.role.label}',
+                                '${row.group.normalized.label} · ${row.classificationLabel}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

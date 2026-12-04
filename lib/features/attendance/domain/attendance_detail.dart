@@ -12,6 +12,7 @@ class AttendanceDetail {
     required this.name,
     required this.role,
     required this.present,
+    this.category = MemberCategory.jovenes,
   });
   factory AttendanceDetail.fromJson(JsonMap json) => AttendanceDetail(
     id: jsonString(json, 'id'),
@@ -19,12 +20,24 @@ class AttendanceDetail {
     group: GroupId.parse(jsonString(json, 'grupo_id')),
     memberId: jsonString(json, 'integrante_id'),
     name: jsonString(json, 'nombre_completo'),
-    role: MemberRole.parse(jsonString(json, 'rol')),
+    role: json['rol'] == null
+        ? null
+        : MemberRole.parse(jsonString(json, 'rol')),
+    category: json['categoria'] == null
+        ? MemberCategory.fromLegacyGroup(
+            GroupId.parse(jsonString(json, 'grupo_id')),
+          )
+        : MemberCategory.parse(jsonString(json, 'categoria')),
     present: jsonBool(json, 'presente'),
   );
   final String id, memberId, name;
   final CivilDate date;
   final GroupId group;
-  final MemberRole role;
+  final MemberRole? role;
+  final MemberCategory category;
+  String get classificationLabel => [
+    category.label,
+    if (group.normalized.hasRole && role != null) role!.label,
+  ].join(' · ');
   final bool present;
 }

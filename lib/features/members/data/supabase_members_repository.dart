@@ -79,7 +79,8 @@ final class SupabaseMembersRepository {
     required String fullName,
     required CivilDate birthDate,
     required GroupId groupId,
-    MemberRole role = MemberRole.integrante,
+    MemberRole? role = MemberRole.integrante,
+    MemberCategory category = MemberCategory.jovenes,
     CivilDate? startDate,
   }) async {
     requireNonEmpty(fullName, 'El nombre completo');
@@ -88,12 +89,13 @@ final class SupabaseMembersRepository {
     }
     if (startDate != null) CouncilPeriod.official.requireDate(startDate);
     final result = await _client.rpc(
-      'crear_integrante',
+      'crear_integrante_v2',
       params: {
         'p_nombre_completo': fullName.trim(),
         'p_fecha_nacimiento': birthDate.toString(),
         'p_grupo_id': groupId.name,
-        'p_rol': role.name,
+        'p_rol': groupId.hasRole ? role?.name : null,
+        'p_categoria': category.databaseValue,
         if (startDate != null) 'p_fecha_inicio': startDate.toString(),
       },
     );
@@ -120,7 +122,8 @@ final class SupabaseMembersRepository {
     required String fullName,
     required CivilDate birthDate,
     required GroupId groupId,
-    required MemberRole role,
+    required MemberRole? role,
+    MemberCategory category = MemberCategory.jovenes,
     CivilDate? effectiveDate,
   }) async {
     requireNonEmpty(fullName, 'El nombre completo');
@@ -128,13 +131,14 @@ final class SupabaseMembersRepository {
       throw ArgumentError('La fecha de nacimiento no puede ser futura.');
     }
     await _client.rpc(
-      'editar_integrante',
+      'editar_integrante_v2',
       params: {
         'p_integrante_id': memberId,
         'p_nombre_completo': fullName.trim(),
         'p_fecha_nacimiento': birthDate.toString(),
         'p_grupo_id': groupId.name,
-        'p_rol': role.name,
+        'p_rol': groupId.hasRole ? role?.name : null,
+        'p_categoria': category.databaseValue,
       },
     );
   }

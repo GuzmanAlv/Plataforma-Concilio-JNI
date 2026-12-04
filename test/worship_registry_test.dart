@@ -147,7 +147,7 @@ void main() {
           home: Scaffold(
             body: NewMemberDialog(
               initialEntry: entry,
-              onSave: (name, birth, group, role, start) async {},
+              onSave: (name, birth, group, category, role, start) async {},
             ),
           ),
         ),
@@ -177,10 +177,11 @@ void main() {
         AttendanceDetail(
           id: 'b',
           date: date,
-          group: GroupId.adultos,
+          group: GroupId.ninguno,
           memberId: 'b',
           name: 'Luis Adulto',
-          role: MemberRole.adulto,
+          role: null,
+          category: MemberCategory.adultos,
           present: false,
         ),
       ];
@@ -204,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ana Joven'), findsOneWidget);
       expect(find.text('Luis Adulto'), findsOneWidget);
-      await tester.tap(find.text('Todos los grupos'));
+      await tester.tap(find.text('Todas las categorías'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Adultos').last);
       await tester.pumpAndSettle();

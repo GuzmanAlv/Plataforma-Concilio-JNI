@@ -158,7 +158,7 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
               return Wrap(
                 spacing: 16,
                 runSpacing: 16,
-                children: GroupId.values.map((group) {
+                children: GroupId.current.map((group) {
                   final point = points
                       .where((p) => p.groupId == group)
                       .firstOrNull;

@@ -45,7 +45,7 @@ void main() {
                   context: context,
                   builder: (_) => NewMemberDialog(
                     initialEntry: entry,
-                    onSave: (name, birth, group, role, start) async {
+                    onSave: (name, birth, group, category, role, start) async {
                       expect(name, 'Ana Actualizada');
                       expect(birth, CivilDate(2004, 2, 29));
                       expect(group, GroupId.verde);

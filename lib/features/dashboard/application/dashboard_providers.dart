@@ -17,23 +17,24 @@ final dashboardInsightsProvider = FutureProvider.autoDispose
       final client = ref.watch(supabaseClientProvider);
       final today = ref.watch(todayProvider);
       final membersFuture = ref.watch(memberDirectoryProvider.future);
-      final pointsFuture = ref.watch(attendanceSummaryProvider(dates).future);
+      final pointsFuture = ref.watch(
+        youthAttendanceSummaryProvider(dates).future,
+      );
       final rowsFuture = client == null
           ? Future.value(<Map<String, dynamic>>[])
           : loadAllRows(
               (from, to) async => await client
-                  .from('asistencia_registros')
-                  .select(
-                    'id,integrante_id,presente,asistencia_sesiones!inner(fecha,grupo_id)',
-                  )
-                  .inFilter('asistencia_sesiones.grupo_id', const [
+                  .from('detalle_asistencia_v2')
+                  .select('id,integrante_id,presente,fecha')
+                  .inFilter('grupo_id', const [
                     'amarillo',
                     'verde',
                     'rojo',
                     'celeste',
                   ])
-                  .gte('asistencia_sesiones.fecha', dates.start.toString())
-                  .lte('asistencia_sesiones.fecha', dates.end.toString())
+                  .inFilter('categoria', const ['jovenes', 'adolescentes'])
+                  .gte('fecha', dates.start.toString())
+                  .lte('fecha', dates.end.toString())
                   .order('id')
                   .range(from, to),
             );
@@ -49,9 +50,7 @@ final dashboardInsightsProvider = FutureProvider.autoDispose
           (r) => AttendanceSnapshot(
             memberId: r['integrante_id'] as String,
             present: r['presente'] as bool,
-            date: CivilDate.parse(
-              (r['asistencia_sesiones'] as Map)['fecha'] as String,
-            ),
+            date: CivilDate.parse(r['fecha'] as String),
           ),
         ),
         start: dates.start,

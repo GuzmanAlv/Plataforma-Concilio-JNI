@@ -14,7 +14,8 @@ typedef CreateMember =
       String name,
       CivilDate birthDate,
       GroupId group,
-      MemberRole role,
+      MemberCategory category,
+      MemberRole? role,
       CivilDate startDate,
     );
 
@@ -31,8 +32,9 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
   final _name = TextEditingController();
   final _birth = TextEditingController();
   final _start = TextEditingController(text: '01/11/2026');
-  GroupId _group = GroupId.amarillo;
-  MemberRole _role = MemberRole.integrante;
+  GroupId _group = GroupId.ninguno;
+  MemberCategory _category = MemberCategory.jovenes;
+  MemberRole? _role;
   bool _busy = false;
   String? _error;
   bool get _editing => widget.initialEntry != null;
@@ -46,8 +48,11 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
       _birth.text = DateFormat(
         'dd/MM/yyyy',
       ).format(entry.member.birthDate.toDateTime());
-      _group = entry.membership?.groupId ?? GroupId.amarillo;
-      _role = entry.membership?.role ?? MemberRole.integrante;
+      _group = entry.membership?.groupId ?? GroupId.ninguno;
+      _category = entry.membership?.category ?? MemberCategory.jovenes;
+      _role = _group.hasRole
+          ? entry.membership?.role ?? MemberRole.integrante
+          : null;
       var effective = CivilDate.today();
       if (effective < CouncilPeriod.official.start) {
         effective = CouncilPeriod.official.start;
@@ -80,6 +85,7 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
         _name.text.trim(),
         parseDisplayDate(_birth.text)!,
         _group,
+        _category,
         _role,
         parseDisplayDate(_start.text)!,
       );
@@ -145,8 +151,8 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
                     ),
                     child: Text(
                       _editing
-                          ? 'Actualiza sus datos. El historial se conserva automáticamente. Si hoy ya tiene asistencia guardada, su nuevo grupo regirá desde mañana.'
-                          : 'Completa sus datos personales y asigna su grupo.',
+                          ? 'Actualiza sus datos y clasificación. Las asistencias anteriores conservarán su grupo, categoría y rol.'
+                          : 'Completa sus datos y elige grupo y categoría. El rol aparece al seleccionar un grupo de color.',
                       style: const TextStyle(color: AppTheme.purple),
                     ),
                   ),
@@ -193,12 +199,12 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
                       ),
                     ),
                   const SizedBox(height: 24),
-                  _heading('ASIGNACIÓN DE GRUPO'),
+                  _heading('GRUPO, CATEGORÍA Y ROL'),
                   StyledSelect<GroupId>(
                     value: _group,
                     label: 'Grupo',
                     icon: Icons.groups_outlined,
-                    items: GroupId.values
+                    items: GroupId.current
                         .map(
                           (g) => DropdownMenuItem(
                             value: g,
@@ -220,29 +226,50 @@ class _NewMemberDialogState extends State<NewMemberDialog> {
                         ? null
                         : (g) => setState(() {
                             _group = g!;
-                            if (!MemberRole.forGroup(_group).contains(_role)) {
-                              _role = MemberRole.forGroup(_group).first;
-                            }
+                            _role = _group.hasRole
+                                ? (_role ?? MemberRole.integrante)
+                                : null;
                           }),
                   ),
                   const SizedBox(height: 16),
-                  StyledSelect<MemberRole>(
-                    value: _role,
-                    label: 'Rol',
-                    icon: Icons.workspace_premium_outlined,
-                    items: MemberRole.forGroup(_group)
+                  StyledSelect<MemberCategory>(
+                    value: _category,
+                    label: 'Categoría',
+                    icon: Icons.diversity_3_outlined,
+                    items: MemberCategory.values
                         .map(
-                          (r) =>
-                              DropdownMenuItem(value: r, child: Text(r.label)),
+                          (c) =>
+                              DropdownMenuItem(value: c, child: Text(c.label)),
                         )
                         .toList(),
-                    onChanged: _busy ? null : (r) => setState(() => _role = r!),
+                    onChanged: _busy
+                        ? null
+                        : (c) => setState(() => _category = c!),
                   ),
+                  if (_group.hasRole) ...[
+                    const SizedBox(height: 16),
+                    StyledSelect<MemberRole?>(
+                      value: _role,
+                      label: 'Rol',
+                      icon: Icons.workspace_premium_outlined,
+                      items: MemberRole.selectable
+                          .map(
+                            (r) => DropdownMenuItem(
+                              value: r,
+                              child: Text(r.label),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _busy
+                          ? null
+                          : (r) => setState(() => _role = r!),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   if (!_editing)
                     CivilDateField(
                       controller: _start,
-                      label: 'Fecha de ingreso al grupo',
+                      label: 'Fecha de ingreso',
                       first: CouncilPeriod.official.start,
                       last: CouncilPeriod.official.end,
                       enabled: !_busy,

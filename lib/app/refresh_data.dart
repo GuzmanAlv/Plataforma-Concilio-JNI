@@ -11,6 +11,7 @@ void refreshAppData(WidgetRef ref) {
   ref.invalidate(attendanceRosterProvider);
   ref.invalidate(attendanceSheetProvider);
   ref.invalidate(attendanceSummaryProvider);
+  ref.invalidate(youthAttendanceSummaryProvider);
   ref.invalidate(dashboardInsightsProvider);
   ref.invalidate(cashSummaryProvider);
   ref.invalidate(cashEvolutionProvider);

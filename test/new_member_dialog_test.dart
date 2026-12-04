@@ -15,12 +15,13 @@ void main() {
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (_) => NewMemberDialog(
-                  onSave: (name, birth, group, role, start) async {
+                  onSave: (name, birth, group, category, role, start) async {
                     calls++;
                     expect(name, 'Ana Pérez');
                     expect(birth.toString(), '2005-06-12');
-                    expect(group.name, 'amarillo');
-                    expect(role.name, 'integrante');
+                    expect(group.name, 'ninguno');
+                    expect(role, isNull);
+                    expect(category.name, 'jovenes');
                     expect(start.toString(), '2026-11-01');
                   },
                 ),

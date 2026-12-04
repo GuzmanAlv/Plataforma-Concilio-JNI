@@ -133,7 +133,7 @@ void main() {
         ProviderScope(
           overrides: [
             todayProvider.overrideWithValue(CivilDate(2026, 12, 6)),
-            attendanceSummaryProvider((
+            youthAttendanceSummaryProvider((
               start: period.start,
               end: period.end,
             )).overrideWith(
