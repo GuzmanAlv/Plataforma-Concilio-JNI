@@ -95,6 +95,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Seguimiento prioritario'), findsOneWidget);
     expect(find.text('Ana María Pérez de la Cruz'), findsNWidgets(2));
+    await tester.tap(find.text('Periodo y filtros'));
+    await tester.pumpAndSettle();
+    final search = find.widgetWithText(TextField, 'Buscar integrante');
+    await tester.ensureVisible(search);
+    await tester.enterText(search, 'perez ana');
+    await tester.pumpAndSettle();
+    final option = find.byKey(const ValueKey('suggestion-ana'));
+    expect(option, findsOneWidget);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(search).controller!.text,
+      'Ana María Pérez de la Cruz',
+    );
+    expect(option, findsNothing);
+    await tester.tap(find.byTooltip('Borrar búsqueda'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, isEmpty);
     expect(tester.takeException(), isNull);
   });
 
@@ -196,6 +214,61 @@ void main() {
     },
   );
 
+  testWidgets('Directory scrolls past 30 members and resets search', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1100, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = ProviderContainer(
+      overrides: [
+        memberDirectoryProvider.overrideWith(
+          (ref) async => [
+            for (var i = 1; i <= 50; i++)
+              MemberDirectoryEntry(
+                member: Member(
+                  id: '$i',
+                  fullName: 'Pérez $i',
+                  birthDate: CivilDate(2000, 1, 1),
+                  active: true,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const ConcilioApp(),
+      ),
+    );
+    container.read(appRouterProvider).go('/integrantes');
+    await tester.pumpAndSettle();
+    final list = find.byWidgetPredicate(
+      (w) => w is ListView && w.semanticChildCount == 50,
+    );
+    expect(tester.getSize(list).height, greaterThan(700));
+    final controller = tester.widget<ListView>(list).controller!;
+    for (var i = 0; i < 3; i++) {
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Pérez 50'), findsWidgets);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Buscar por nombre'),
+      'perez 32',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 integrante'), findsOneWidget);
+    await tester.tap(find.text('Limpiar filtros'));
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+    expect(find.text('50 integrantes'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('Archived members stay out of directory and upcoming birthdays', (
     tester,
   ) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,7 +15,10 @@ import '../../members/application/members_providers.dart';
 import '../../members/domain/member.dart';
 import '../application/dashboard_providers.dart';
 import '../domain/dashboard_filter.dart';
+import '../domain/attendance_insights.dart';
 import 'insights_panel.dart';
+import '../../attendance/domain/attendance_search.dart';
+import '../../members/data/supabase_members_repository.dart';
 import 'dashboard_information.dart';
 import 'meeting_charts.dart';
 
@@ -26,6 +30,8 @@ class DashboardPage extends ConsumerStatefulWidget {
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
   final search = TextEditingController();
+  final searchFocus = FocusNode();
+  String? memberId;
   PeriodFilter? period;
   GroupId? group;
   MemberCategory? category;
@@ -33,9 +39,115 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   int? day;
   @override
   void dispose() {
+    searchFocus.dispose();
     search.dispose();
     super.dispose();
   }
+
+  Widget _memberSearch(AttendanceInsights source) =>
+      Autocomplete<MemberDirectoryEntry>(
+        key: ValueKey((group, category, role, source)),
+        focusNode: searchFocus,
+        textEditingController: search,
+        optionsViewOpenDirection: OptionsViewOpenDirection.mostSpace,
+        displayStringForOption: (entry) => entry.member.fullName,
+        optionsBuilder: (value) {
+          final query = attendanceSearchKey(value.text);
+          if (query.isEmpty) {
+            return const <MemberDirectoryEntry>[];
+          }
+          final filter = DashboardFilter(
+            name: query,
+            group: group,
+            category: category,
+            role: role,
+          );
+          return source.directory
+              .where((e) {
+                final m = e.membership;
+                return e.member.active &&
+                    filter.matches(
+                      e.member.fullName,
+                      m?.groupId,
+                      m?.category,
+                      m?.role,
+                    );
+              })
+              .take(8)
+              .toList();
+        },
+        onSelected: (entry) {
+          searchFocus.unfocus();
+          setState(() => memberId = entry.member.id);
+        },
+        fieldViewBuilder: (context, controller, focus, submit) => TextField(
+          controller: controller,
+          focusNode: focus,
+          onSubmitted: (_) => submit(),
+          onChanged: (_) => setState(() => memberId = null),
+          decoration: InputDecoration(
+            labelText: 'Buscar integrante',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: controller.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Borrar búsqueda',
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      controller.clear();
+                      setState(() => memberId = null);
+                    },
+                  ),
+          ),
+        ),
+        optionsViewBuilder: (context, selectOption, options) {
+          final highlighted = AutocompleteHighlightedOption.of(context);
+          return Material(
+            elevation: 5,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: BorderRadius.circular(16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 264),
+              child: ListView.builder(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                primary: false,
+                itemCount: options.length,
+                itemBuilder: (context, i) {
+                  final e = options.elementAt(i);
+                  final m = e.membership;
+                  if (i == highlighted) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (context.mounted) {
+                        Scrollable.ensureVisible(context, alignment: .5);
+                      }
+                    });
+                  }
+                  return ListTile(
+                    key: ValueKey('suggestion-${e.member.id}'),
+                    dense: true,
+                    selected: i == highlighted,
+                    selectedTileColor: const Color(0xfff2efff),
+                    title: Text(
+                      e.member.fullName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      [
+                        m?.groupId.label ?? 'Sin grupo',
+                        if (m != null) m.category.label,
+                      ].join(' · '),
+                    ),
+                    onTap: () => selectOption(e),
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      );
 
   Widget select<T>(
     String label,
@@ -91,6 +203,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 .fold(start, (a, b) => a > b ? a : b);
         final range = period ?? PeriodFilter.range(start, last);
         final data = DashboardFilter(
+          memberId: memberId,
           name: search.text,
           group: group,
           category: category,
@@ -201,6 +314,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       TextButton.icon(
                         onPressed: () => setState(() {
                           search.clear();
+                          memberId = null;
                           period = null;
                           group = null;
                           role = null;
@@ -221,14 +335,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                         width: MediaQuery.sizeOf(context).width < 600
                             ? double.infinity
                             : 270,
-                        child: TextField(
-                          controller: search,
-                          onChanged: (_) => setState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Buscar integrante',
-                            prefixIcon: Icon(Icons.search),
-                          ),
-                        ),
+                        child: _memberSearch(source),
                       ),
                       select<GroupId>(
                         'Grupo',

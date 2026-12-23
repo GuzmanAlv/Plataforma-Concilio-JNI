@@ -8,20 +8,24 @@ import 'attendance_insights.dart';
 
 class DashboardFilter {
   const DashboardFilter({
+    this.memberId,
     this.name = '',
     this.group,
     this.category,
     this.role,
     this.day,
   });
+  final String? memberId;
   final String name;
   final GroupId? group;
   final MemberCategory? category;
   final MemberRole? role;
   final int? day;
   bool matches(String fullName, GroupId? g, MemberCategory? c, MemberRole? r) {
-    final normalized = attendanceSearchKey(fullName);
-    return attendanceSearchKey(name).split(' ').every(normalized.contains) &&
+    final normalized = name.isEmpty ? "" : attendanceSearchKey(fullName);
+    return (memberId != null ||
+            name.isEmpty ||
+            attendanceSearchKey(name).split(' ').every(normalized.contains)) &&
         (group == null
             ? (category != null || g?.isYouth == true)
             : group == g) &&
@@ -42,6 +46,7 @@ class DashboardFilter {
               range.contains(r.date) &&
               r.date <= today &&
               (day == null || r.date.weekday == day) &&
+              (memberId == null || r.memberId == memberId) &&
               matches(r.name, r.group, r.category, r.role),
         )
         .toList();
@@ -52,6 +57,7 @@ class DashboardFilter {
       counts[key] = (old.$1 + 1, old.$2 + (r.present ? 1 : 0));
     }
     final clean =
+        memberId == null &&
         name.trim().isEmpty &&
         category == null &&
         role == null &&
@@ -81,12 +87,13 @@ class DashboardFilter {
         .where(
           (e) =>
               ids.contains(e.member.id) ||
-              matches(
-                e.member.fullName,
-                e.membership?.groupId,
-                e.membership?.category,
-                e.membership?.role,
-              ),
+              (memberId == null || memberId == e.member.id) &&
+                  matches(
+                    e.member.fullName,
+                    e.membership?.groupId,
+                    e.membership?.category,
+                    e.membership?.role,
+                  ),
         )
         .toList();
     return AttendanceInsights(

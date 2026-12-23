@@ -13,6 +13,7 @@ import '../data/supabase_members_repository.dart';
 import '../domain/member.dart';
 import '../../../core/supabase/supabase_providers.dart';
 import 'new_member_dialog.dart';
+import '../../attendance/domain/attendance_search.dart';
 import 'member_directory_row.dart';
 import '../../../shared/widgets/styled_select.dart';
 import '../../attendance/application/attendance_sheet_provider.dart';
@@ -29,11 +30,16 @@ class _MembersPageState extends ConsumerState<MembersPage> {
   String _search = '';
   GroupId? _group;
   MemberCategory? _category;
-  int _page = 0;
-  static const _pageSize = 30;
+  final _query = TextEditingController();
+  void _updateFilters(VoidCallback change) {
+    if (_directoryScroll.hasClients) _directoryScroll.jumpTo(0);
+    setState(change);
+  }
+
   final _directoryScroll = ScrollController();
   @override
   void dispose() {
+    _query.dispose();
     _directoryScroll.dispose();
     super.dispose();
   }
@@ -155,85 +161,103 @@ class _MembersPageState extends ConsumerState<MembersPage> {
         title: 'Integrantes',
         subtitle: 'Cada nombre es parte de nuestra historia.',
       ),
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          SizedBox(
-            width: 300,
-            child: TextField(
-              decoration: const InputDecoration(
-                labelText: 'Buscar por nombre',
-                prefixIcon: Icon(Icons.search),
-              ),
-              onChanged: (value) => setState(() {
-                _search = value.trim().toLowerCase();
-                _page = 0;
-              }),
-            ),
-          ),
-          SizedBox(
-            width: 220,
-            child: StyledSelect<GroupId?>(
-              value: _group,
-              label: 'Filtrar por grupo',
-              icon: Icons.groups_outlined,
-              items: [
-                const DropdownMenuItem<GroupId?>(
-                  value: null,
-                  child: Text('Todos los grupos'),
-                ),
-                ...GroupId.current.map(
-                  (group) => DropdownMenuItem(
-                    value: group,
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.circle,
-                          size: 10,
-                          color: AppTheme.groupColors[group.name],
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(child: Text(group.groupName)),
-                      ],
+      LayoutBuilder(
+        builder: (context, c) {
+          final wide = c.maxWidth >= 830;
+          final split = c.maxWidth >= 550;
+          final dropdown = wide
+              ? (c.maxWidth - 24) * .30
+              : split
+              ? (c.maxWidth - 12) / 2
+              : c.maxWidth;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              SizedBox(
+                width: wide ? (c.maxWidth - 24) * .40 : c.maxWidth,
+                child: TextField(
+                  controller: _query,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: const Color(0xfff7f5fd),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xffe2ddf2)),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    labelText: 'Buscar por nombre',
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: Color(0xff6354d9),
                     ),
                   ),
+                  onChanged: (value) => _updateFilters(() {
+                    _search = attendanceSearchKey(value);
+                  }),
                 ),
-              ],
-              onChanged: (value) => setState(() {
-                _group = value;
-                _page = 0;
-              }),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 12),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: SizedBox(
-          width: 240,
-          child: StyledSelect<MemberCategory?>(
-            value: _category,
-            label: 'Filtrar por categoría',
-            icon: Icons.diversity_3_outlined,
-            items: [
-              const DropdownMenuItem<MemberCategory?>(
-                value: null,
-                child: Text('Todas las categorías'),
               ),
-              ...MemberCategory.values.map(
-                (c) => DropdownMenuItem(value: c, child: Text(c.label)),
+              SizedBox(
+                width: dropdown,
+                child: StyledSelect<GroupId?>(
+                  value: _group,
+                  label: 'Filtrar por grupo',
+                  icon: Icons.groups_outlined,
+                  items: [
+                    const DropdownMenuItem<GroupId?>(
+                      value: null,
+                      child: Text('Todos los grupos'),
+                    ),
+                    ...GroupId.current.map(
+                      (group) => DropdownMenuItem(
+                        value: group,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 10,
+                              color: AppTheme.groupColors[group.name],
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(group.groupName)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  onChanged: (value) => _updateFilters(() {
+                    _group = value;
+                  }),
+                ),
+              ),
+              SizedBox(
+                width: dropdown,
+                child: StyledSelect<MemberCategory?>(
+                  value: _category,
+                  label: 'Filtrar por categoría',
+                  icon: Icons.diversity_3_outlined,
+                  items: [
+                    const DropdownMenuItem<MemberCategory?>(
+                      value: null,
+                      child: Text('Todas las categorías'),
+                    ),
+                    ...MemberCategory.values.map(
+                      (c) => DropdownMenuItem(value: c, child: Text(c.label)),
+                    ),
+                  ],
+                  onChanged: (value) => _updateFilters(() {
+                    _category = value;
+                  }),
+                ),
               ),
             ],
-            onChanged: (value) => setState(() {
-              _category = value;
-              _page = 0;
-            }),
-          ),
-        ),
+          );
+        },
       ),
-      const SizedBox(height: 24),
+      const SizedBox(height: 6),
       AsyncPanel<List<MemberDirectoryEntry>>(
         value: ref.watch(memberDirectoryProvider),
         onRetry: () => ref.invalidate(memberDirectoryProvider),
@@ -243,7 +267,10 @@ class _MembersPageState extends ConsumerState<MembersPage> {
               .where(
                 (entry) =>
                     entry.member.active &&
-                    entry.member.fullName.toLowerCase().contains(_search) &&
+                    (_search.isEmpty ||
+                        attendanceSearchKey(
+                          entry.member.fullName,
+                        ).contains(_search)) &&
                     (_group == null || entry.membership?.groupId == _group),
               )
               .where(
@@ -268,14 +295,36 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                       .nextBirthdayOnOrAfter(today)
                       .compareTo(b.member.nextBirthdayOnOrAfter(today)),
                 );
-          final pageCount = (filtered.length / _pageSize).ceil().clamp(
-            1,
-            1000000,
-          );
-          final page = _page.clamp(0, pageCount - 1);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      filtered.length == 1
+                          ? '1 integrante'
+                          : '${filtered.length} integrantes',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed:
+                        _query.text.isEmpty &&
+                            _category == null &&
+                            _group == null
+                        ? null
+                        : () => _updateFilters(() {
+                            _query.clear();
+                            _search = '';
+                            _group = null;
+                            _category = null;
+                          }),
+                    icon: const Icon(Icons.restart_alt, size: 18),
+                    label: const Text('Limpiar filtros'),
+                  ),
+                ],
+              ),
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: filtered.isEmpty
@@ -289,59 +338,34 @@ class _MembersPageState extends ConsumerState<MembersPage> {
                             : 'Prueba con otro nombre o grupo.',
                       )
                     : SizedBox(
-                        height: (filtered.length.clamp(1, _pageSize) * 78.0)
-                            .clamp(100, 440),
+                        height: (filtered.length * 82.0).clamp(
+                          110.0,
+                          (MediaQuery.sizeOf(context).height * .82).clamp(
+                            520.0,
+                            1150.0,
+                          ),
+                        ),
                         child: Scrollbar(
                           controller: _directoryScroll,
                           thumbVisibility: true,
-                          child: ListView(
+                          child: ListView.builder(
                             controller: _directoryScroll,
                             primary: false,
                             padding: const EdgeInsets.only(right: 12),
-                            children: filtered
-                                .skip(page * _pageSize)
-                                .take(_pageSize)
-                                .map((entry) {
-                                  return MemberDirectoryRow(
-                                    entry: entry,
-                                    today: today,
-                                    onEdit: () => _add(entry),
-                                    onDelete: () => _delete(entry),
-                                  );
-                                })
-                                .toList(),
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final entry = filtered[index];
+                              return MemberDirectoryRow(
+                                entry: entry,
+                                today: today,
+                                onEdit: () => _add(entry),
+                                onDelete: () => _delete(entry),
+                              );
+                            },
                           ),
                         ),
                       ),
               ),
-              if (pageCount > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    children: [
-                      IconButton(
-                        tooltip: 'Integrantes anteriores',
-                        onPressed: page == 0
-                            ? null
-                            : () => setState(() => _page = page - 1),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Text(
-                        '${filtered.length} integrantes · Página ${page + 1} de $pageCount',
-                      ),
-                      IconButton(
-                        tooltip: 'Integrantes siguientes',
-                        onPressed: page + 1 == pageCount
-                            ? null
-                            : () => setState(() => _page = page + 1),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                ),
               const SizedBox(height: 16),
               Center(
                 child: FilledButton.icon(
