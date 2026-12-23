@@ -43,6 +43,26 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
   @override
   Widget build(BuildContext context) {
     final provider = attendanceDetailsProvider(_date);
+    final summaries = ref
+        .watch(
+          attendanceSummaryProvider((
+            start: widget.dates.first,
+            end: widget.dates.last,
+          )),
+        )
+        .asData
+        ?.value;
+    final latest =
+        (summaries
+                ?.where(
+                  (p) =>
+                      p.date == _date &&
+                      p.updatedAt != null &&
+                      (_group == null || _group == p.groupId),
+                )
+                .toList()
+              ?..sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!)))
+            ?.firstOrNull;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -60,7 +80,7 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                       width: width,
                       child: StyledSelect<CivilDate>(
                         value: _date,
-                        label: 'Sábado',
+                        label: 'Reunión',
                         icon: Icons.calendar_month_outlined,
                         items: widget.dates
                             .map(
@@ -68,7 +88,7 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                                 value: d,
                                 child: Text(
                                   DateFormat(
-                                    'dd MMMM yyyy',
+                                    'EEE d MMM yyyy',
                                     'es_PE',
                                   ).format(d.toDateTime()),
                                 ),
@@ -200,7 +220,7 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Asistencia del sábado',
+                          'Asistencia de la reunión',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 6),
@@ -208,6 +228,14 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                           '${visible.length} registros · $present presentes · ${visible.length - present} ausentes',
                           style: const TextStyle(color: AppTheme.purple),
                         ),
+                        if (latest?.author != null)
+                          Text(
+                            'Último registro · ${latest!.author}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xff666478),
+                            ),
+                          ),
                         if (records.isNotEmpty)
                           const Padding(
                             padding: EdgeInsets.only(top: 6),
@@ -226,7 +254,7 @@ class _AttendanceReportState extends ConsumerState<AttendanceReport> {
                     const EmptyState(
                       icon: Icons.fact_check_outlined,
                       title: 'Sin registros para mostrar',
-                      message: 'Selecciona otro sábado o cambia los filtros.',
+                      message: 'Selecciona otra fecha o cambia los filtros.',
                     )
                   else
                     SizedBox(

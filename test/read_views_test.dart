@@ -1,3 +1,4 @@
+import 'package:concilio_jni_dreamrs/features/attendance/domain/attendance_detail.dart';
 import 'package:concilio_jni_dreamrs/app/app.dart';
 import 'package:concilio_jni_dreamrs/app/router/app_router.dart';
 import 'package:concilio_jni_dreamrs/core/domain/civil_date.dart';
@@ -29,6 +30,35 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final period = CouncilPeriod.official;
     final data = AttendanceInsights(
+      directory: [
+        MemberDirectoryEntry(
+          member: Member(
+            id: 'ana',
+            fullName: 'Ana María Pérez de la Cruz',
+            birthDate: CivilDate(2000, 6, 1),
+            active: true,
+          ),
+          membership: GroupMembership(
+            id: 'm',
+            memberId: 'ana',
+            groupId: GroupId.verde,
+            role: MemberRole.integrante,
+            startDate: period.start,
+          ),
+        ),
+      ],
+      details: [
+        for (var i = 0; i < 3; i++)
+          AttendanceDetail(
+            id: i.toString(),
+            date: CivilDate(2026, 11, 28).addDays(i * 7),
+            group: GroupId.verde,
+            memberId: 'ana',
+            name: 'Ana María Pérez de la Cruz',
+            role: MemberRole.integrante,
+            present: false,
+          ),
+      ],
       members: [
         Member(
           id: 'ana',
@@ -53,6 +83,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          todayProvider.overrideWithValue(CivilDate(2026, 12, 12)),
           dashboardInsightsProvider((
             start: period.start,
             end: period.end,
@@ -159,7 +190,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(LineChart), findsNWidgets(4));
+      expect(find.byType(LineChart), findsNWidgets(5));
       expect(find.text('75.0% de participación'), findsNWidgets(4));
       expect(tester.takeException(), isNull);
     },

@@ -1,5 +1,5 @@
 import '../../../core/domain/civil_date.dart';
-import '../../../core/domain/council_period.dart';
+import 'attendance_calendar.dart';
 import '../../../core/domain/json_fields.dart';
 import '../../groups/domain/group.dart';
 
@@ -10,7 +10,7 @@ final class AttendanceSession {
     required this.date,
   }) {
     requireNonEmpty(id, 'El identificador');
-    CouncilPeriod.official.requireDate(date, saturday: true);
+    AttendanceCalendar.validate(date);
   }
   factory AttendanceSession.fromJson(JsonMap json) => AttendanceSession(
     id: jsonString(json, 'id'),
@@ -64,7 +64,7 @@ final class AttendanceSubmission {
     required this.date,
     required Iterable<String> presentMemberIds,
   }) : presentMemberIds = Set<String>.unmodifiable(presentMemberIds) {
-    CouncilPeriod.official.requireDate(date, saturday: true);
+    AttendanceCalendar.validate(date);
     for (final id in this.presentMemberIds) {
       requireNonEmpty(id, 'El integrante');
     }

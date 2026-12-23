@@ -13,6 +13,7 @@ class MovementsTable extends StatefulWidget {
     required this.expenses,
     required this.filter,
     required this.onEdit,
+    this.onDelete,
     required this.onReceipt,
     this.onEditOffering,
     this.onStatusChanged,
@@ -21,7 +22,7 @@ class MovementsTable extends StatefulWidget {
   final List<Offering> offerings;
   final List<Expense> expenses;
   final PeriodFilter filter;
-  final ValueChanged<Expense> onEdit;
+  final ValueChanged<Expense>? onEdit, onDelete;
   final ValueChanged<String> onReceipt;
   final ValueChanged<Offering>? onEditOffering;
   final Future<void> Function(Expense, ExpenseStatus)? onStatusChanged;
@@ -279,10 +280,28 @@ class _MovementsTableState extends State<MovementsTable> {
                                           icon: const Icon(Icons.edit_outlined),
                                           label: const Text('Editar'),
                                         )
-                                : TextButton.icon(
-                                    onPressed: () => widget.onEdit(expense),
-                                    icon: const Icon(Icons.edit_outlined),
-                                    label: const Text('Editar'),
+                                : widget.onEdit == null
+                                ? const Text('—')
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            widget.onEdit!(expense),
+                                        icon: const Icon(Icons.edit_outlined),
+                                        label: const Text('Editar'),
+                                      ),
+                                      if (widget.onDelete != null)
+                                        IconButton(
+                                          tooltip: 'Eliminar egreso',
+                                          onPressed: () =>
+                                              widget.onDelete!(expense),
+                                          icon: const Icon(
+                                            Icons.delete_outline,
+                                            color: Colors.red,
+                                          ),
+                                        ),
+                                    ],
                                   ),
                           ),
                         ],

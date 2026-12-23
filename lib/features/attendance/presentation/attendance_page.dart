@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/civil_date.dart';
@@ -20,13 +21,37 @@ class AttendancePage extends ConsumerStatefulWidget {
 
 class _AttendancePageState extends ConsumerState<AttendancePage> {
   late DateTime _month;
+  Timer? _timer;
+  void _schedule() {
+    final now = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+    _timer = Timer(
+      DateTime.utc(now.year, now.month, now.day + 1).difference(now),
+      () {
+        if (mounted) {
+          setState(() {});
+          _schedule();
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
   bool _viewAttendance = false;
   @override
   void initState() {
     super.initState();
-    final dates = AttendanceCalendar.saturdays;
+    _schedule();
+    final dates = AttendanceCalendar.meetings;
     final next =
-        dates.where((d) => d >= CivilDate.today()).firstOrNull ?? dates.last;
+        dates
+            .where((d) => d >= AttendanceCalendar.limaDay(DateTime.now()))
+            .firstOrNull ??
+        dates.last;
     _month = DateTime(next.year, next.month);
   }
 
@@ -56,7 +81,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
         const SectionHeader(
           title: 'Asistencia',
           subtitle:
-              'Registro y resumen por grupo, desde el sábado 28 de noviembre de 2026.',
+              'Martes, sábados y domingos · Registro hasta medianoche, hora de Perú.',
         ),
         AttendanceMonthSelector(
           value: _month,
@@ -97,7 +122,14 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                         key: ValueKey(date),
                         date: date,
                         points: points.where((p) => p.date == date).toList(),
-                        initiallyExpanded: dates.length == 1,
+                        initiallyExpanded: AttendanceCalendar.editable(
+                          date,
+                          DateTime.now(),
+                        ),
+                        editable: AttendanceCalendar.editable(
+                          date,
+                          DateTime.now(),
+                        ),
                         onOpen: (group) => _open(date, group),
                       ),
                     ),

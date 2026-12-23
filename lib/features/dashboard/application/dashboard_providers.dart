@@ -1,3 +1,4 @@
+import '../../attendance/domain/attendance_detail.dart';
 import '../../../core/providers/request_cache.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/civil_date.dart';
@@ -25,14 +26,7 @@ final dashboardInsightsProvider = FutureProvider.autoDispose
           : loadAllRows(
               (from, to) async => await client
                   .from('detalle_asistencia_v2')
-                  .select('id,integrante_id,presente,fecha')
-                  .inFilter('grupo_id', const [
-                    'amarillo',
-                    'verde',
-                    'rojo',
-                    'celeste',
-                  ])
-                  .inFilter('categoria', const ['jovenes', 'adolescentes'])
+                  .select()
                   .gte('fecha', dates.start.toString())
                   .lte('fecha', dates.end.toString())
                   .order('id')
@@ -40,19 +34,15 @@ final dashboardInsightsProvider = FutureProvider.autoDispose
             );
       final results = await (membersFuture, pointsFuture, rowsFuture).wait;
       final insights = AttendanceInsights(
+        directory: results.$1,
+        details: results.$3.map(AttendanceDetail.fromJson).toList(),
         members: results.$1.map((e) => e.member),
         memberships: {
           for (final entry in results.$1)
             if (entry.membership != null) entry.member.id: entry.membership!,
         },
         points: results.$2,
-        snapshots: results.$3.map(
-          (r) => AttendanceSnapshot(
-            memberId: r['integrante_id'] as String,
-            present: r['presente'] as bool,
-            date: CivilDate.parse(r['fecha'] as String),
-          ),
-        ),
+        snapshots: const [],
         start: dates.start,
         end: dates.end,
         today: today,

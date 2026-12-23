@@ -1,3 +1,5 @@
+import '../../attendance/domain/attendance_detail.dart';
+import '../../members/data/supabase_members_repository.dart';
 import '../../../core/domain/civil_date.dart';
 import '../../attendance/domain/attendance_point.dart';
 import '../../attendance/domain/attendance_calendar.dart';
@@ -37,7 +39,12 @@ class MemberParticipation {
 }
 
 class AttendanceInsights {
+  final List<MemberDirectoryEntry> directory;
+  final List<AttendanceDetail> details;
   AttendanceInsights({
+    this.directory = const [],
+    this.details = const [],
+    bool scoped = false,
     required Iterable<Member> members,
     required Iterable<AttendanceSnapshot> snapshots,
     required Iterable<AttendancePoint> points,
@@ -63,8 +70,9 @@ class AttendanceInsights {
         .where(
           (m) =>
               m.active &&
-              (memberships[m.id]?.groupId.isYouth ?? true) &&
-              (memberships[m.id]?.category.inYouthDashboard ?? true),
+              (scoped ||
+                  ((memberships[m.id]?.groupId.isYouth ?? true) &&
+                      (memberships[m.id]?.category.inYouthDashboard ?? true))),
         )
         .map(
           (m) => MemberParticipation(
@@ -77,7 +85,7 @@ class AttendanceInsights {
     sessions = points
         .where(
           (p) =>
-              p.groupId.isYouth &&
+              (scoped || p.groupId.isYouth) &&
               p.date >= start &&
               p.date >= AttendanceCalendar.start &&
               p.date <= end &&
@@ -121,7 +129,11 @@ class AttendanceInsights {
         sessions
             .map((p) => p.date)
             .toSet()
-            .where((d) => sessions.where((p) => p.date == d).length == 4)
+            .where(
+              (d) => GroupId.youth.every(
+                (g) => sessions.any((p) => p.date == d && p.groupId == g),
+              ),
+            )
             .toList()
           ..sort();
     if (dates.length < 2) return null;

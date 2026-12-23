@@ -128,6 +128,55 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
     }
   }
 
+  Future<void> _delete(Expense expense) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar egreso?'),
+        content: Text(
+          '${expense.concept} · ${expense.amount.formatted}\nSe actualizarán la caja y las deudas. Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await client
+          .from('egresos')
+          .delete()
+          .eq('id', expense.id)
+          .select('id')
+          .single();
+      if (!mounted) return;
+      ref.invalidate(treasuryMovementsProvider);
+      ref.invalidate(cashEvolutionProvider);
+      ref.invalidate(cashSummaryProvider);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Egreso eliminado.')));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo eliminar. Actualiza los movimientos.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _addExpense([Expense? initialExpense]) async {
     final client = ref.read(supabaseClientProvider);
     String? uploadedPath;
@@ -249,6 +298,13 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(authIdentityProvider);
+    final client = ref.watch(supabaseClientProvider);
+    final user = client?.auth.currentUser;
+    final edit =
+        client == null ||
+        (user?.emailConfirmedAt != null &&
+            user?.email?.toLowerCase() == 'ansleyalvarado15@gmail.com');
     final evolution = cashEvolutionProvider((
       start: _filter.dates.start,
       end: _filter.dates.end,
@@ -261,42 +317,51 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
           subtitle:
               'Administramos con claridad lo que construimos juntos. Moneda: soles peruanos (PEN).',
         ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Ofrendas del concilio',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Acumula lo recogido cada sábado o registra el total del mes. Distrito y colaboración se descuentan al confirmar el cierre mensual.',
-                  style: TextStyle(color: Color(0xFF79718D)),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => _confirmMonth(),
-                      icon: const Icon(Icons.calendar_month_outlined),
-                      label: const Text('Agregar ofrenda mensual'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _registerSaturday(),
-                      icon: const Icon(Icons.add_circle_outline),
-                      label: const Text('Agregar ofrenda del sábado'),
-                    ),
-                  ],
-                ),
-              ],
+        if (!edit)
+          const ListTile(
+            leading: Icon(Icons.visibility_outlined),
+            title: Text('Solo lectura'),
+            subtitle: Text(
+              'Puedes consultar la caja, las ofrendas y los comprobantes.',
+            ),
+          )
+        else
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ofrendas del concilio',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Acumula lo recogido cada sábado o registra el total del mes. Distrito y colaboración se descuentan al confirmar el cierre mensual.',
+                    style: TextStyle(color: Color(0xFF79718D)),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => _confirmMonth(),
+                        icon: const Icon(Icons.calendar_month_outlined),
+                        label: const Text('Agregar ofrenda mensual'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _registerSaturday(),
+                        icon: const Icon(Icons.add_circle_outline),
+                        label: const Text('Agregar ofrenda del sábado'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         const SizedBox(height: 20),
         Wrap(
           spacing: 8,
@@ -327,6 +392,7 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
               builder: (offerings) => SaturdayOfferingsPanel(
                 months: months,
                 offerings: offerings,
+                readOnly: !edit,
                 onRegister: (date) => _registerSaturday(date),
                 onConfirm: (month) => _confirmMonth(month.month),
               ),
@@ -514,13 +580,14 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
             ),
           ),
           const SizedBox(height: 24),
-          Center(
-            child: FilledButton.icon(
-              onPressed: () => _addExpense(),
-              icon: const Icon(Icons.remove_circle_outline),
-              label: const Text('Agregar egreso'),
+          if (edit)
+            Center(
+              child: FilledButton.icon(
+                onPressed: () => _addExpense(),
+                icon: const Icon(Icons.remove_circle_outline),
+                label: const Text('Agregar egreso'),
+              ),
             ),
-          ),
           const SizedBox(height: 24),
         ],
         Text(
@@ -535,19 +602,24 @@ class _TreasuryPageState extends ConsumerState<TreasuryPage> {
             offerings: movements.offerings,
             expenses: movements.expenses,
             filter: _filter,
-            onEdit: (expense) => _addExpense(expense),
-            onStatusChanged: (expense, status) async {
-              final client = ref.read(supabaseClientProvider);
-              if (client == null) return;
-              await SupabaseTreasuryRepository(
-                client,
-              ).setExpenseStatus(expense.id, status);
-              ref.invalidate(treasuryMovementsProvider);
-              ref.invalidate(cashSummaryProvider);
-              ref.invalidate(cashEvolutionProvider);
-            },
+            onDelete: edit ? _delete : null,
+            onEdit: !edit ? null : (expense) => _addExpense(expense),
+            onStatusChanged: !edit
+                ? null
+                : (expense, status) async {
+                    final client = ref.read(supabaseClientProvider);
+                    if (client == null) return;
+                    await SupabaseTreasuryRepository(
+                      client,
+                    ).setExpenseStatus(expense.id, status);
+                    ref.invalidate(treasuryMovementsProvider);
+                    ref.invalidate(cashSummaryProvider);
+                    ref.invalidate(cashEvolutionProvider);
+                  },
             onReceipt: _showReceipt,
-            onEditOffering: (offering) => _confirmMonth(offering.month),
+            onEditOffering: !edit
+                ? null
+                : (offering) => _confirmMonth(offering.month),
           ),
         ),
       ],

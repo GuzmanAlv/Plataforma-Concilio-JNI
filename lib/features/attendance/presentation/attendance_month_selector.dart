@@ -132,7 +132,7 @@ class AttendanceMonthSelector extends StatelessWidget {
                                         ),
                                       ),
                                       Text(
-                                        '${AttendanceCalendar.inMonth(month.year, month.month).length} sáb.',
+                                        '${AttendanceCalendar.inMonth(month.year, month.month).length} reun.',
                                         style: const TextStyle(
                                           fontSize: 12,
                                           color: Color(0xFF79718D),
@@ -171,7 +171,7 @@ class AttendanceMonthSelector extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '${AttendanceCalendar.inMonth(value.year, value.month).length} sábados este mes · Ciclo Nov 2026 – Oct 2027',
+              '${AttendanceCalendar.inMonth(value.year, value.month).length} reuniones este mes · Ciclo Nov 2026 – Oct 2027',
               style: const TextStyle(fontSize: 12, color: Color(0xFF79718D)),
             ),
           ],

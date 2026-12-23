@@ -8,13 +8,19 @@ final class AttendancePoint {
     required this.groupId,
     required this.present,
     required this.invited,
+    this.author,
+    this.updatedAt,
   });
   factory AttendancePoint.fromJson(JsonMap json) => AttendancePoint(
+    author: json['autor'] as String?,
+    updatedAt: DateTime.tryParse(json['ultima_marca'] as String? ?? ''),
     date: jsonDate(json, 'fecha'),
     groupId: GroupId.parse(jsonString(json, 'grupo_id')),
     present: jsonInt(json, 'total_presentes'),
     invited: jsonInt(json, 'total_convocados'),
   );
+  final String? author;
+  final DateTime? updatedAt;
   final CivilDate date;
   final GroupId groupId;
   final int present;

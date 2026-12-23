@@ -5,8 +5,9 @@ import '../domain/attendance_insights.dart';
 import 'constancy_ranking.dart';
 
 class InsightsPanel extends StatelessWidget {
-  const InsightsPanel({required this.insights, super.key});
+  const InsightsPanel({required this.insights, this.charts, super.key});
   final AttendanceInsights insights;
+  final Widget? charts;
   Widget _ranking(
     BuildContext context,
     String title,
@@ -77,8 +78,9 @@ class InsightsPanel extends StatelessWidget {
                         icon: Icons.favorite_outline,
                       ),
                       (
-                        label: 'Sábados completos',
-                        value: '${insights.completeSaturdays}',
+                        label: 'Reuniones registradas',
+                        value:
+                            '${insights.sessions.map((p) => p.date).toSet().length}',
                         icon: Icons.event_available_outlined,
                       ),
                     ]
@@ -113,6 +115,7 @@ class InsightsPanel extends StatelessWidget {
           );
         },
       ),
+      ?charts,
       const SizedBox(height: 12),
       Text(
         '${insights.present} presencias · ${insights.coveredPeople} integrantes con convocatorias · '
@@ -134,8 +137,8 @@ class InsightsPanel extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 insights.lastCompleteChange == null
-                    ? 'Tendencia: requiere dos sábados completos con convocados'
-                    : 'Últimos dos sábados completos: ${insights.lastCompleteChange! >= 0 ? '+' : ''}${insights.lastCompleteChange!.toStringAsFixed(1)} puntos de participación',
+                    ? 'Tendencia: requiere dos reuniones completas con convocados'
+                    : 'Últimas dos reuniones completas: ${insights.lastCompleteChange! >= 0 ? '+' : ''}${insights.lastCompleteChange!.toStringAsFixed(1)} puntos de participación',
               ),
             ],
           ),

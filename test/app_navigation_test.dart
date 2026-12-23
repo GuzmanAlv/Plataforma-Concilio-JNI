@@ -17,7 +17,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ProviderScope(child: ConcilioApp()));
     await tester.pumpAndSettle();
-    expect(find.text('Cada sábado cuenta.'), findsOneWidget);
+    expect(find.text('Cada encuentro cuenta.'), findsOneWidget);
     expect(find.byType(Drawer), findsNothing);
     for (final label in [
       'Integrantes',

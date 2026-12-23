@@ -1,3 +1,4 @@
+import '../domain/attendance_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../app/theme/app_theme.dart';
@@ -12,12 +13,13 @@ class SaturdayAttendanceCard extends StatefulWidget {
     required this.points,
     required this.onOpen,
     this.initiallyExpanded = false,
+    this.editable = true,
     super.key,
   });
   final CivilDate date;
   final List<AttendancePoint> points;
   final ValueChanged<GroupId> onOpen;
-  final bool initiallyExpanded;
+  final bool initiallyExpanded, editable;
   @override
   State<SaturdayAttendanceCard> createState() => _SaturdayAttendanceCardState();
 }
@@ -44,6 +46,11 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
   @override
   Widget build(BuildContext context) {
     final points = widget.points;
+    final latest =
+        (points.where((p) => p.updatedAt != null).toList()
+              ..sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!)))
+            .firstOrNull;
+    final future = widget.date > AttendanceCalendar.limaDay(DateTime.now());
     final complete = GroupId.youth.every(
       (g) => points.any((p) => p.groupId == g),
     );
@@ -53,9 +60,11 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
         ? 'Registro completo'
         : points.isNotEmpty
         ? 'Registro parcial'
-        : widget.date > CivilDate.today()
+        : future
         ? 'Programado'
-        : 'Pendiente';
+        : widget.editable
+        ? 'Pendiente'
+        : 'Sin registro';
     final statusColor = complete
         ? const Color(0xFF218259)
         : points.isNotEmpty
@@ -116,7 +125,7 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
           ),
         ),
         title: Text(
-          'Sábado ${widget.date.day} de ${DateFormat('MMMM', 'es_PE').format(widget.date.toDateTime())}',
+          '${AttendanceCalendar.days[widget.date.weekday]} ${widget.date.day} de ${DateFormat('MMMM', 'es_PE').format(widget.date.toDateTime())}',
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
         ),
         subtitle: Padding(
@@ -126,6 +135,15 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
             runSpacing: 6,
             children: [
               _tag(status, statusColor),
+              if (!widget.editable && !future) _tag('Cerrado', Colors.blueGrey),
+              if (latest?.author != null)
+                Text(
+                  'Último registro · ${latest!.author}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xff666478),
+                  ),
+                ),
               _tag('$youthCount/4 grupos juveniles', const Color(0xFF6354D9)),
               if (points.isNotEmpty)
                 _tag('$present presentes', const Color(0xFF218259)),
@@ -145,10 +163,11 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
             ),
           ),
           const SizedBox(height: 18),
-          SaturdayQuickAttendance(
-            key: ValueKey(widget.date),
-            date: widget.date,
-          ),
+          if (widget.editable)
+            SaturdayQuickAttendance(
+              key: ValueKey(widget.date),
+              date: widget.date,
+            ),
           const SizedBox(height: 18),
           LayoutBuilder(
             builder: (context, c) {
@@ -263,20 +282,29 @@ class _SaturdayAttendanceCardState extends State<SaturdayAttendanceCard> {
                                       .toList(),
                             ),
                           const SizedBox(height: 16),
-                          FilledButton.tonalIcon(
-                            onPressed: () => widget.onOpen(group),
-                            icon: Icon(
-                              point == null
-                                  ? Icons.fact_check_outlined
-                                  : Icons.edit_outlined,
-                              size: 18,
+                          if (point?.author != null)
+                            Text(
+                              point!.author!,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xff666478),
+                              ),
                             ),
-                            label: Text(
-                              point == null
-                                  ? 'Tomar asistencia'
-                                  : 'Corregir asistencia',
+                          if (widget.editable)
+                            FilledButton.tonalIcon(
+                              onPressed: () => widget.onOpen(group),
+                              icon: Icon(
+                                point == null
+                                    ? Icons.fact_check_outlined
+                                    : Icons.edit_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                point == null
+                                    ? 'Tomar asistencia'
+                                    : 'Corregir asistencia',
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ),

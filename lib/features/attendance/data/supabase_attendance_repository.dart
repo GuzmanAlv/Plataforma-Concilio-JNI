@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/domain/civil_date.dart';
 import '../../../core/domain/council_period.dart';
+import '../domain/attendance_calendar.dart';
 import '../../../core/domain/json_fields.dart';
 import '../../../core/supabase/pagination.dart';
 import '../../groups/domain/group.dart';
@@ -21,7 +22,7 @@ final class SupabaseAttendanceRepository {
     required GroupId expectedGroup,
     required bool present,
   }) async {
-    CouncilPeriod.official.requireDate(date, saturday: true);
+    AttendanceCalendar.validate(date);
     requireNonEmpty(memberId, 'El integrante');
     await _client.rpc(
       'guardar_asistencia_persona',
@@ -35,7 +36,7 @@ final class SupabaseAttendanceRepository {
   }
 
   Future<List<AttendanceDetail>> loadDetails(CivilDate date) async {
-    CouncilPeriod.official.requireDate(date, saturday: true);
+    AttendanceCalendar.validate(date);
     final rows = await loadAllRows(
       (from, to) async => await _client
           .from('detalle_asistencia_v2')
@@ -75,7 +76,7 @@ final class SupabaseAttendanceRepository {
     required GroupId groupId,
     required CivilDate date,
   }) async {
-    CouncilPeriod.official.requireDate(date, saturday: true);
+    AttendanceCalendar.validate(date);
     final row = await _client
         .from('asistencia_sesiones')
         .select()
@@ -89,7 +90,7 @@ final class SupabaseAttendanceRepository {
     required GroupId groupId,
     required CivilDate date,
   }) async {
-    CouncilPeriod.official.requireDate(date, saturday: true);
+    AttendanceCalendar.validate(date);
     final rows = await _client
         .from('asistencia_sesiones')
         .select()

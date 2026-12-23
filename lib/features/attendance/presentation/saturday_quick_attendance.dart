@@ -101,7 +101,7 @@ class _SaturdayQuickAttendanceState
           ),
           const SizedBox(height: 6),
           const Text(
-            'Busca en todos los grupos y categorías de este sábado.',
+            'Busca en todos los grupos y categorías de esta reunión.',
             style: TextStyle(fontSize: 12, color: Color(0xFF79718D)),
           ),
           const SizedBox(height: 12),

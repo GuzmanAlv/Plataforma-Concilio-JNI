@@ -53,7 +53,7 @@ void main() {
     );
   });
 
-  test('payload de asistencia deduplica presentes y valida sábado', () {
+  test('payload de asistencia deduplica presentes y valida día de reunión', () {
     final submission = AttendanceSubmission(
       groupId: GroupId.rojo,
       date: CivilDate(2026, 11, 7),
@@ -68,7 +68,7 @@ void main() {
     expect(
       () => AttendanceSubmission(
         groupId: GroupId.rojo,
-        date: CivilDate(2026, 11, 8),
+        date: CivilDate(2026, 11, 9),
         presentMemberIds: [],
       ),
       throwsArgumentError,

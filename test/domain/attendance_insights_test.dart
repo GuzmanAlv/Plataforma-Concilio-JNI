@@ -60,13 +60,34 @@ void main() {
       expect(AttendanceCalendar.saturdays.length, 49);
       expect(AttendanceCalendar.saturdays.first, CivilDate(2026, 11, 28));
       expect(AttendanceCalendar.saturdays.last, CivilDate(2027, 10, 30));
-      expect(AttendanceCalendar.inMonth(2026, 11).length, 1);
+      expect(AttendanceCalendar.inMonth(2026, 11).map((d) => d.day), [28, 29]);
       expect(AttendanceCalendar.inMonth(2026, 12).map((d) => d.day), [
+        1,
         5,
+        6,
+        8,
         12,
+        13,
+        15,
         19,
+        20,
+        22,
         26,
+        27,
+        29,
       ]);
+      final tuesday = CivilDate(2026, 12, 1);
+      expect(
+        AttendanceCalendar.editable(
+          tuesday,
+          DateTime.utc(2026, 12, 2, 4, 59, 59),
+        ),
+        isTrue,
+      );
+      expect(
+        AttendanceCalendar.editable(tuesday, DateTime.utc(2026, 12, 2, 5)),
+        isFalse,
+      );
     },
   );
   test(

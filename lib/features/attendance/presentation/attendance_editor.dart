@@ -1,3 +1,4 @@
+import '../domain/attendance_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -31,6 +32,11 @@ class _AttendanceEditorState extends ConsumerState<AttendanceEditor> {
   bool _busy = false;
   String? _error;
   Future<void> _save() async {
+    if (widget.onSave == null &&
+        !AttendanceCalendar.editable(widget.date, DateTime.now())) {
+      setState(() => _error = 'Registro cerrado a medianoche (Perú).');
+      return;
+    }
     final client = ref.read(supabaseClientProvider);
     if (_busy ||
         (client == null && widget.onSave == null) ||
@@ -132,7 +138,7 @@ class _AttendanceEditorState extends ConsumerState<AttendanceEditor> {
                   children: [
                     Text(
                       sheet.saved
-                          ? 'Corrige las marcas y guarda sobre el mismo sábado.'
+                          ? 'Corrige las marcas y guarda sobre la misma fecha.'
                           : 'Marca a los presentes. Las personas sin marca quedarán ausentes.',
                     ),
                     const SizedBox(height: 12),

@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
-import '../../../app/theme/app_theme.dart';
 import '../../../core/domain/council_period.dart';
 import '../../../core/providers/today_provider.dart';
-import '../../attendance/domain/attendance_calendar.dart';
 import '../../../shared/widgets/async_panel.dart';
-import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/period_selector.dart';
-import '../../../shared/widgets/section_header.dart';
-import '../../../shared/widgets/timeline_chart.dart';
-import '../../groups/domain/group.dart';
+import '../../../shared/widgets/styled_select.dart';
 import '../../attendance/application/attendance_providers.dart';
-import '../../attendance/data/supabase_attendance_repository.dart';
+import '../../attendance/domain/attendance_calendar.dart';
+import '../../groups/domain/group.dart';
+import '../../members/application/members_providers.dart';
+import '../../members/domain/member.dart';
 import '../application/dashboard_providers.dart';
+import '../domain/dashboard_filter.dart';
 import 'insights_panel.dart';
 import 'dashboard_information.dart';
+import 'meeting_charts.dart';
 
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -24,202 +25,232 @@ class DashboardPage extends ConsumerStatefulWidget {
 }
 
 class _DashboardPageState extends ConsumerState<DashboardPage> {
-  PeriodFilter _filter = PeriodFilter.all();
+  final search = TextEditingController();
+  PeriodFilter? period;
+  GroupId? group;
+  MemberCategory? category;
+  MemberRole? role;
+  int? day;
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
 
+  Widget select<T>(
+    String label,
+    IconData icon,
+    T? selected,
+    Map<T, String> options,
+    ValueChanged<T?> change,
+  ) => SizedBox(
+    width: 245,
+    child: StyledSelect<T?>(
+      label: label,
+      icon: icon,
+      value: selected,
+      items: [
+        DropdownMenuItem<T?>(
+          value: null,
+          child: Text(
+            label == 'Categoría' && group != GroupId.ninguno
+                ? 'Jóvenes y adolescentes'
+                : 'Todos',
+          ),
+        ),
+        for (final e in options.entries)
+          DropdownMenuItem<T?>(value: e.key, child: Text(e.value)),
+      ],
+      onChanged: (v) => setState(() => change(v)),
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
-    final provider = youthAttendanceSummaryProvider((
-      start: _filter.dates.start,
-      end: _filter.dates.end,
-    ));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF6151CC), Color(0xFF8170DE)],
-            ),
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'CONECTAMOS. CRECEMOS. SOÑAMOS.',
-                style: TextStyle(
-                  color: Color(0xFFE4DFFC),
-                  fontSize: 11,
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.w700,
+    final cycle = CouncilPeriod.official;
+    final key = (start: cycle.start, end: cycle.end);
+    final provider = dashboardInsightsProvider(key);
+    void reload() {
+      ref.invalidate(todayProvider);
+      ref.invalidate(memberDirectoryProvider);
+      ref.invalidate(youthAttendanceSummaryProvider);
+      ref.invalidate(provider);
+    }
+
+    return AsyncPanel(
+      value: ref.watch(provider),
+      onRetry: reload,
+      builder: (source) {
+        final start = AttendanceCalendar.start;
+        final last =
+            [
+                  ...source.sessions.map((p) => p.date),
+                  ...source.details.map((r) => r.date),
+                ]
+                .where((d) => d <= today && d >= start)
+                .fold(start, (a, b) => a > b ? a : b);
+        final range = period ?? PeriodFilter.range(start, last);
+        final data = DashboardFilter(
+          name: search.text,
+          group: group,
+          category: category,
+          role: role,
+          day: day,
+        ).apply(source, range, today);
+        final fmt = DateFormat('d MMM yyyy', 'es_PE');
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  colors: [Color(0xff4433a1), Color(0xff8270df)],
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                'Cada sábado cuenta.',
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineLarge?.copyWith(color: Colors.white),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Cuatro grupos, un mismo propósito. Acompañemos a cada joven en el camino.',
-                style: TextStyle(color: Colors.white, height: 1.6),
-              ),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: const Text(
-                  'Noviembre 2026 — Octubre 2027',
-                  style: TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 28),
-        const SectionHeader(
-          title: 'Dashboard',
-          subtitle: 'La participación de nuestros grupos, sábado a sábado.',
-        ),
-        PeriodSelector(
-          value: _filter,
-          onChanged: (value) => setState(() => _filter = value),
-        ),
-        const SizedBox(height: 24),
-        AsyncPanel(
-          value: ref.watch(
-            dashboardInsightsProvider((
-              start: _filter.dates.start,
-              end: _filter.dates.end,
-            )),
-          ),
-          onRetry: () => ref.invalidate(dashboardInsightsProvider),
-          builder: (data) => InsightsPanel(insights: data),
-        ),
-        AsyncPanel<List<AttendancePoint>>(
-          value: ref.watch(provider),
-          onRetry: () => ref.invalidate(provider),
-          builder: (points) => LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth >= 700
-                  ? (constraints.maxWidth - 20) / 2
-                  : constraints.maxWidth;
-              return Wrap(
-                spacing: 20,
-                runSpacing: 20,
-                children: GroupId.youth.map((group) {
-                  final data = points
-                      .where(
-                        (point) =>
-                            point.groupId == group &&
-                            point.date >= AttendanceCalendar.start &&
-                            point.date <= today,
-                      )
-                      .toList();
-                  final color = AppTheme.groupColors[group.name]!;
-                  final invited = data.fold<int>(
-                    0,
-                    (total, point) => total + point.invited,
-                  );
-                  final present = data.fold<int>(
-                    0,
-                    (total, point) => total + point.present,
-                  );
-                  return SizedBox(
-                    width: width,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(22),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 12,
-                                  height: 12,
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    group.groupName,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleMedium,
-                                  ),
-                                ),
-                                Icon(Icons.trending_up, color: color, size: 22),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              invited == 0
-                                  ? 'Participación por registrar'
-                                  : '${(present * 100 / invited).toStringAsFixed(1)}% de participación',
-                              style: TextStyle(
-                                color: color,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            if (data.isEmpty)
-                              const EmptyState(
-                                icon: Icons.show_chart,
-                                title: 'Aún sin asistencias',
-                                message:
-                                    'Los sábados registrados aparecerán aquí.',
-                              )
-                            else
-                              TimelineChart(
-                                start: _filter.dates.start,
-                                end: _filter.dates.end,
-                                lines: [
-                                  (
-                                    color: color,
-                                    points: data
-                                        .map(
-                                          (p) => (
-                                            date: p.date,
-                                            value: p.present.toDouble(),
-                                          ),
-                                        )
-                                        .toList(),
-                                  ),
-                                ],
-                              ),
-                            const Text(
-                              'Asistentes por sábado',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF74798C),
-                              ),
-                            ),
-                          ],
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Dashboard',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
+                        const Text(
+                          'Cada encuentro cuenta.',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '${fmt.format(range.dates.start.toDateTime())} — ${fmt.format(range.dates.end.toDateTime())}',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ],
                     ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 20),
-        const DashboardInformation(),
-      ],
+                  ),
+                  IconButton(
+                    tooltip: 'Actualizar dashboard',
+                    onPressed: reload,
+                    icon: const Icon(Icons.refresh, color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            PeriodSelector(
+              value: range,
+              onChanged: (v) => setState(() => period = v),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('Hasta el último registro'),
+                  selected: period == null,
+                  onSelected: (_) => setState(() => period = null),
+                ),
+                for (final n in [7, 30, 90])
+                  ActionChip(
+                    label: Text('Últimos $n días'),
+                    onPressed: () => setState(() {
+                      final end = today > cycle.end
+                          ? cycle.end
+                          : today < start
+                          ? start
+                          : today;
+                      final from = end.addDays(1 - n);
+                      period = PeriodFilter.range(
+                        from < start ? start : from,
+                        end,
+                      );
+                    }),
+                  ),
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    search.clear();
+                    period = null;
+                    group = null;
+                    role = null;
+                    category = null;
+                    day = null;
+                  }),
+                  icon: const Icon(Icons.restart_alt),
+                  label: const Text('Restablecer'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 14,
+              children: [
+                SizedBox(
+                  width: 230,
+                  child: TextField(
+                    controller: search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre del integrante',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                  ),
+                ),
+                select<GroupId>(
+                  'Grupo',
+                  Icons.groups_outlined,
+                  group,
+                  {for (final g in GroupId.current) g: g.label},
+                  (v) {
+                    group = v;
+                    if (v?.hasRole != true) role = null;
+                  },
+                ),
+                select<MemberCategory>(
+                  'Categoría',
+                  Icons.diversity_3_outlined,
+                  category,
+                  {for (final c in MemberCategory.values) c: c.label},
+                  (v) => category = v,
+                ),
+                if (group?.hasRole == true)
+                  select<MemberRole>('Rol', Icons.badge_outlined, role, {
+                    for (final r in MemberRole.selectable) r: r.label,
+                  }, (v) => role = v),
+                select<int>(
+                  'Día de asistencia',
+                  Icons.event_outlined,
+                  day,
+                  AttendanceCalendar.days,
+                  (v) => day = v,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            InsightsPanel(
+              insights: data,
+              charts: MeetingCharts(
+                data: data,
+                range: range,
+                group: group,
+                today: today,
+              ),
+            ),
+            const SizedBox(height: 20),
+            const DashboardInformation(),
+          ],
+        );
+      },
     );
   }
 }

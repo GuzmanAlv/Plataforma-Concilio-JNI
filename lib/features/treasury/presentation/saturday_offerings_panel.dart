@@ -10,11 +10,13 @@ class SaturdayOfferingsPanel extends StatefulWidget {
     required this.months,
     required this.offerings,
     required this.onRegister,
+    this.readOnly = false,
     required this.onConfirm,
     super.key,
   });
   final List<OfferingMonth> months;
   final List<SaturdayOffering> offerings;
+  final bool readOnly;
   final void Function(CivilDate date) onRegister;
   final ValueChanged<OfferingMonth> onConfirm;
   @override
@@ -168,16 +170,20 @@ class _SaturdayOfferingsPanelState extends State<SaturdayOfferingsPanel> {
                         Text(offering == null ? 'Sin registrar' : 'Guardado'),
                       ),
                       DataCell(
-                        TextButton.icon(
-                          onPressed: () => widget.onRegister(date),
-                          icon: Icon(
-                            offering == null
-                                ? Icons.add_rounded
-                                : Icons.edit_outlined,
-                            size: 18,
-                          ),
-                          label: Text(offering == null ? 'Agregar' : 'Editar'),
-                        ),
+                        widget.readOnly
+                            ? const Text('—')
+                            : TextButton.icon(
+                                onPressed: () => widget.onRegister(date),
+                                icon: Icon(
+                                  offering == null
+                                      ? Icons.add_rounded
+                                      : Icons.edit_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  offering == null ? 'Agregar' : 'Editar',
+                                ),
+                              ),
                       ),
                     ],
                   );
@@ -190,13 +196,14 @@ class _SaturdayOfferingsPanelState extends State<SaturdayOfferingsPanel> {
               style: TextStyle(fontSize: 12, color: Color(0xFF79718D)),
             ),
             const SizedBox(height: 16),
-            Center(
-              child: FilledButton.icon(
-                onPressed: () => widget.onConfirm(summary),
-                icon: const Icon(Icons.check_circle_outline),
-                label: const Text('Revisar y confirmar mes'),
+            if (!widget.readOnly)
+              Center(
+                child: FilledButton.icon(
+                  onPressed: () => widget.onConfirm(summary),
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('Revisar y confirmar mes'),
+                ),
               ),
-            ),
           ],
         ),
       ),
