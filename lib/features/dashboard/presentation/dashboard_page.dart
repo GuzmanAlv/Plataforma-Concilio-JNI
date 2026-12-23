@@ -44,7 +44,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     Map<T, String> options,
     ValueChanged<T?> change,
   ) => SizedBox(
-    width: 245,
+    width: MediaQuery.sizeOf(context).width < 600 ? double.infinity : 270,
     child: StyledSelect<T?>(
       label: label,
       icon: icon,
@@ -54,7 +54,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           value: null,
           child: Text(
             label == 'Categoría' && group != GroupId.ninguno
-                ? 'Jóvenes y adolescentes'
+                ? 'Juvenil'
                 : 'Todos',
           ),
         ),
@@ -146,95 +146,122 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               ),
             ),
             const SizedBox(height: 16),
-            PeriodSelector(
-              value: range,
-              onChanged: (v) => setState(() => period = v),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                ChoiceChip(
-                  label: const Text('Hasta el último registro'),
-                  selected: period == null,
-                  onSelected: (_) => setState(() => period = null),
+            Card(
+              child: ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                initiallyExpanded: MediaQuery.sizeOf(context).width >= 720,
+                leading: const Icon(Icons.tune),
+                title: const Text('Periodo y filtros'),
+                subtitle: Text(
+                  [
+                    if (group != null) group!.label,
+                    category?.label ??
+                        (group == GroupId.ninguno
+                            ? 'Todas las categorías'
+                            : 'Jóvenes y adolescentes'),
+                    if (role != null) role!.label,
+                    if (day != null) AttendanceCalendar.days[day]!,
+                    if (search.text.isNotEmpty) search.text,
+                  ].join(' · '),
                 ),
-                for (final n in [7, 30, 90])
-                  ActionChip(
-                    label: Text('Últimos $n días'),
-                    onPressed: () => setState(() {
-                      final end = today > cycle.end
-                          ? cycle.end
-                          : today < start
-                          ? start
-                          : today;
-                      final from = end.addDays(1 - n);
-                      period = PeriodFilter.range(
-                        from < start ? start : from,
-                        end,
-                      );
-                    }),
+                childrenPadding: const EdgeInsets.all(12),
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PeriodSelector(
+                    value: range,
+                    onChanged: (v) => setState(() => period = v),
                   ),
-                TextButton.icon(
-                  onPressed: () => setState(() {
-                    search.clear();
-                    period = null;
-                    group = null;
-                    role = null;
-                    category = null;
-                    day = null;
-                  }),
-                  icon: const Icon(Icons.restart_alt),
-                  label: const Text('Restablecer'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 14,
-              children: [
-                SizedBox(
-                  width: 230,
-                  child: TextField(
-                    controller: search,
-                    onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre del integrante',
-                      prefixIcon: Icon(Icons.search),
-                    ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Hasta el último registro'),
+                        selected: period == null,
+                        onSelected: (_) => setState(() => period = null),
+                      ),
+                      for (final n in [7, 30, 90])
+                        ActionChip(
+                          label: Text('Últimos $n días'),
+                          onPressed: () => setState(() {
+                            final end = today > cycle.end
+                                ? cycle.end
+                                : today < start
+                                ? start
+                                : today;
+                            final from = end.addDays(1 - n);
+                            period = PeriodFilter.range(
+                              from < start ? start : from,
+                              end,
+                            );
+                          }),
+                        ),
+                      TextButton.icon(
+                        onPressed: () => setState(() {
+                          search.clear();
+                          period = null;
+                          group = null;
+                          role = null;
+                          category = null;
+                          day = null;
+                        }),
+                        icon: const Icon(Icons.restart_alt),
+                        label: const Text('Restablecer'),
+                      ),
+                    ],
                   ),
-                ),
-                select<GroupId>(
-                  'Grupo',
-                  Icons.groups_outlined,
-                  group,
-                  {for (final g in GroupId.current) g: g.label},
-                  (v) {
-                    group = v;
-                    if (v?.hasRole != true) role = null;
-                  },
-                ),
-                select<MemberCategory>(
-                  'Categoría',
-                  Icons.diversity_3_outlined,
-                  category,
-                  {for (final c in MemberCategory.values) c: c.label},
-                  (v) => category = v,
-                ),
-                if (group?.hasRole == true)
-                  select<MemberRole>('Rol', Icons.badge_outlined, role, {
-                    for (final r in MemberRole.selectable) r: r.label,
-                  }, (v) => role = v),
-                select<int>(
-                  'Día de asistencia',
-                  Icons.event_outlined,
-                  day,
-                  AttendanceCalendar.days,
-                  (v) => day = v,
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 14,
+                    children: [
+                      SizedBox(
+                        width: MediaQuery.sizeOf(context).width < 600
+                            ? double.infinity
+                            : 270,
+                        child: TextField(
+                          controller: search,
+                          onChanged: (_) => setState(() {}),
+                          decoration: const InputDecoration(
+                            labelText: 'Buscar integrante',
+                            prefixIcon: Icon(Icons.search),
+                          ),
+                        ),
+                      ),
+                      select<GroupId>(
+                        'Grupo',
+                        Icons.groups_outlined,
+                        group,
+                        {for (final g in GroupId.current) g: g.label},
+                        (v) {
+                          group = v;
+                          if (v?.hasRole != true) role = null;
+                        },
+                      ),
+                      select<MemberCategory>(
+                        'Categoría',
+                        Icons.diversity_3_outlined,
+                        category,
+                        {for (final c in MemberCategory.values) c: c.label},
+                        (v) => category = v,
+                      ),
+                      if (group?.hasRole == true)
+                        select<MemberRole>('Rol', Icons.badge_outlined, role, {
+                          for (final r in MemberRole.selectable) r: r.label,
+                        }, (v) => role = v),
+                      select<int>(
+                        'Día de asistencia',
+                        Icons.event_outlined,
+                        day,
+                        AttendanceCalendar.days,
+                        (v) => day = v,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
             InsightsPanel(

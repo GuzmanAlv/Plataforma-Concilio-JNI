@@ -51,7 +51,7 @@ class InsightsPanel extends StatelessWidget {
         builder: (context, c) {
           final columns = c.maxWidth >= 950
               ? 4
-              : c.maxWidth >= 600
+              : c.maxWidth >= 265
               ? 2
               : 1;
           final width = (c.maxWidth - 16 * (columns - 1)) / columns;
@@ -89,7 +89,7 @@ class InsightsPanel extends StatelessWidget {
                         width: width,
                         child: Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(20),
+                            padding: EdgeInsets.all(width < 200 ? 12 : 20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -104,7 +104,12 @@ class InsightsPanel extends StatelessWidget {
                                     context,
                                   ).textTheme.headlineSmall,
                                 ),
-                                Text(m.label),
+                                Text(
+                                  m.label,
+                                  style: TextStyle(
+                                    fontSize: width < 200 ? 12 : 14,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
