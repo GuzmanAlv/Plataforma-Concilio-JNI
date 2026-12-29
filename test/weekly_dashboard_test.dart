@@ -20,7 +20,7 @@ void main() {
         end: day.addDays(10),
         today: day.addDays(10),
         details: [
-          for (final i in [0, 5, 7])
+          for (final i in [0, 2, 5, 7])
             AttendanceDetail(
               id: '$i',
               date: day.addDays(i),
@@ -51,6 +51,12 @@ void main() {
       ).apply(data, PeriodFilter.range(day, day.addDays(7)), day.addDays(10));
       expect(result.sessions.single.date, day);
       expect(result.rate, 1);
+      final thursday = const DashboardFilter(
+        day: DateTime.thursday,
+        category: MemberCategory.adolescentes,
+      ).apply(data, PeriodFilter.range(day, day.addDays(7)), day.addDays(10));
+      expect(thursday.sessions.single.date, CivilDate(2026, 12, 3));
+      expect(thursday.details.single.name, 'María López');
       final sunday = const DashboardFilter(
         day: 7,
         category: MemberCategory.adolescentes,

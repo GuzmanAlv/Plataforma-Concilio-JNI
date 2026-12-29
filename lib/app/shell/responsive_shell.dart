@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../features/auth/presentation/access_gate.dart';
 import '../theme/app_theme.dart';
+import '../../features/birthdays/reminders.dart';
 import '../refresh_data.dart';
 import '../../shared/widgets/dreamrs_mark.dart';
 
@@ -79,6 +80,13 @@ class ResponsiveShell extends ConsumerWidget {
               tooltip: 'Cerrar sesión',
               onPressed: () async {
                 try {
+                  try {
+                    await disableReminders(
+                      client!,
+                    ).timeout(const Duration(seconds: 4));
+                  } catch (_) {
+                    /* Logout must work offline. */
+                  }
                   await client!.auth.signOut();
                 } catch (_) {
                   if (context.mounted) {

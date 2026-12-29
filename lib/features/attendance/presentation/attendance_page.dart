@@ -81,7 +81,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
         const SectionHeader(
           title: 'Asistencia',
           subtitle:
-              'Martes, sábados y domingos · Registro hasta medianoche, hora de Perú.',
+              'Martes, jueves, sábados y domingos · Registro hasta medianoche, hora de Perú.',
         ),
         AttendanceMonthSelector(
           value: _month,

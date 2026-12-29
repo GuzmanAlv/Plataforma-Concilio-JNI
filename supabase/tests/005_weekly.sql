@@ -26,7 +26,7 @@ begin
  perform public.guardar_asistencia('verde',case when day_lima='2026-11-28' then date '2026-12-01' else date '2026-11-28' end,'{}');
  raise exception 'Registro fuera del día';
  exception when check_violation then null;end;
- if extract(isodow from day_lima) in (2,6,7) and day_lima between date '2026-11-28' and date '2027-10-31' then
+ if extract(isodow from day_lima) in (2,4,6,7) and day_lima between date '2026-11-28' and date '2027-10-31' then
  perform public.guardar_asistencia('verde',day_lima,'{}');
  if not exists(select 1 from public.asistencia_por_sabado_v2 where fecha=day_lima and grupo_id='verde' and autor like 'read-%@example.invalid') then raise exception 'Falta autor';end if;
  end if;

@@ -63,19 +63,35 @@ void main() {
       expect(AttendanceCalendar.inMonth(2026, 11).map((d) => d.day), [28, 29]);
       expect(AttendanceCalendar.inMonth(2026, 12).map((d) => d.day), [
         1,
+        3,
         5,
         6,
         8,
+        10,
         12,
         13,
         15,
+        17,
         19,
         20,
         22,
+        24,
         26,
         27,
         29,
+        31,
       ]);
+      final thursday = CivilDate(2026, 12, 3);
+      AttendanceCalendar.validate(thursday);
+      expect(AttendanceCalendar.saturdays, isNot(contains(thursday)));
+      expect(
+        AttendanceCalendar.editable(thursday, DateTime.utc(2026, 12, 4, 4, 59)),
+        isTrue,
+      );
+      expect(
+        AttendanceCalendar.editable(thursday, DateTime.utc(2026, 12, 4, 5)),
+        isFalse,
+      );
       final tuesday = CivilDate(2026, 12, 1);
       expect(
         AttendanceCalendar.editable(

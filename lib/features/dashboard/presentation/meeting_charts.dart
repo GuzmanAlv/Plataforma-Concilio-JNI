@@ -6,6 +6,7 @@ import '../../../shared/widgets/timeline_chart.dart';
 import '../../attendance/domain/attendance_calendar.dart';
 import '../../groups/domain/group.dart';
 import '../domain/attendance_insights.dart';
+import '../../birthdays/birthday_switch.dart';
 
 class MeetingCharts extends StatelessWidget {
   const MeetingCharts({
@@ -188,6 +189,7 @@ class MeetingCharts extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                   color: const {
                                     2: Color(0xff7454cc),
+                                    4: Color(0xffd98224),
                                     6: Color(0xff229f83),
                                     7: Color(0xff2796c5),
                                   }[day.key],
@@ -260,6 +262,7 @@ class MeetingCharts extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         panel(context, 'Cumpleaños · próximos 30 días', [
+          const BirthdaySwitch(),
           if (birthdays.isEmpty)
             const Text('Sin cumpleaños próximos en esta selección.'),
           for (final b in birthdays)
